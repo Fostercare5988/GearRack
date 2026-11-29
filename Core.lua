@@ -28,7 +28,7 @@ end
 GR.WEAPON = { [16] = true, [17] = true, [18] = true } -- what changes in combat
 GR.OTHER = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 } -- right-click: the other ring or trinket
 
-GR.MEDIA = "Interface\\AddOns\\GearRack\\media\\" -- GearRack-Icon: the purple gear of 1.x
+GR.MEDIA = "Interface\\AddOns\\GearRack\\media\\" -- GearRack-Icon: the purple gear of 1.x; GearRack-Trinkets: .dev/make_trinkets_icon.py
 
 function GR.Print(text) DEFAULT_CHAT_FRAME:AddMessage("|cffff9e38GearRack|r: " .. text) end
 

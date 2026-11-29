@@ -53,7 +53,7 @@ local function Make(name, key, angle, icon, title, open)
     buttons[#buttons + 1] = b
 end
 Make("GearRackMinimapGear", "gear", 200, GR.MEDIA .. "GearRack-Icon", "Gear sets", function() GR.ToggleWindow() end)
-Make("GearRackMinimapTrinkets", "trinkets", 225, "Interface\\Icons\\INV_Jewelry_TrinketPVP_02", "Trinkets",
+Make("GearRackMinimapTrinkets", "trinkets", 225, GR.MEDIA .. "GearRack-Trinkets", "Trinkets",
     function() GR.ToggleTrinkets(13) end)
 
 -- The page's switch.
