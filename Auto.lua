@@ -19,11 +19,11 @@ GR.SITUATIONS = {
     { key = "water", label = "Under water", events = { "MIRROR_TIMER_START", "MIRROR_TIMER_STOP" },
         read = function() return under end },
     { forms = true },
-    { key = "food", label = "Eating or drinking", events = { "UNIT_AURA" },
+    { key = "food", label = "Eating or drinking", events = { "UNIT_AURA_DELTA" },
         read = function() return Aura("Food") or Aura("Drink") end },
-    { key = "evocation", label = "Evocation", class = "MAGE", events = { "UNIT_AURA" },
+    { key = "evocation", label = "Evocation", class = "MAGE", events = { "UNIT_AURA_DELTA" },
         read = function() return Aura("Evocation") end },
-    { key = "spiritTap", label = "Spirit Tap", class = "PRIEST", events = { "UNIT_AURA" },
+    { key = "spiritTap", label = "Spirit Tap", class = "PRIEST", events = { "UNIT_AURA_DELTA" },
         read = function() return Aura("Spirit Tap") end },
     { key = "lowMana", label = "Low on mana", mana = true, events = { "UNIT_POWER_UPDATE" },
         read = function(row) -- on under half, off over three quarters
@@ -193,7 +193,7 @@ function GR.AutoWatch()
             row.listens = {}
             for _, e in ipairs(row.events) do
                 row.listens[e] = true
-                if e == "UNIT_AURA" or e == "UNIT_POWER_UPDATE" then events:RegisterUnitEvent(e, "player")
+                if e == "UNIT_AURA_DELTA" or e == "UNIT_POWER_UPDATE" then events:RegisterUnitEvent(e, "player")
                 else events:RegisterEvent(e) end
             end
         end
@@ -228,6 +228,8 @@ events:SetScript("OnEvent", function()
         under = event == "MIRROR_TIMER_START"
     elseif event == "UNIT_POWER_UPDATE" and arg2 ~= "MANA" then
         return
+    elseif event == "UNIT_AURA_DELTA" and not (arg2.isFullUpdate or arg2.addedAuraInstanceIDs or arg2.removedAuraInstanceIDs) then
+        return -- a refresh or a new stack: no aura came or went (### UNIT_AURA_DELTA event)
     end
     Read(event)
 end)

@@ -80,7 +80,8 @@ local function Run()
     local cast = select(5, C_Spell.CastingInfo()) or select(5, C_Spell.ChannelInfo())
     if cast then Later(cast / 1000 + 0.1); timer = C_Timer.NewTimer(nextAt - GetTime(), Run); return end
     for s = 13, 14 do Decide(s); GR.Redraw(s) end
-    if buffHold then events:RegisterUnitEvent("UNIT_AURA", "player") else events:UnregisterEvent("UNIT_AURA") end
+    -- The buff's hold ends only when an aura goes (### UNIT_AURA_DELTA event).
+    if buffHold then events:RegisterUnitEvent("UNIT_AURA_DELTA", "player") else events:UnregisterEvent("UNIT_AURA_DELTA") end
     if nextAt then timer = C_Timer.NewTimer(nextAt - GetTime(), Run) end
 end
 local due
@@ -96,7 +97,7 @@ local function Watch()
         if on then events:RegisterEvent(e) else events:UnregisterEvent(e) end
     end
     if on then GR.QueueAsk() else
-        events:UnregisterEvent("UNIT_AURA")
+        events:UnregisterEvent("UNIT_AURA_DELTA")
         if timer then timer:Cancel(); timer = nil end
         hold[13], hold[14] = nil, nil
     end
@@ -106,6 +107,7 @@ end
 GR.QueueWatch = Watch
 events:SetScript("OnEvent", function()
     if event == "PLAYER_EQUIPMENT_CHANGED" and arg1 ~= 13 and arg1 ~= 14 then return end
+    if event == "UNIT_AURA_DELTA" and not arg2.isFullUpdate and not arg2.removedAuraInstanceIDs then return end
     GR.QueueAsk()
 end)
 
