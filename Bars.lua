@@ -112,7 +112,9 @@ local function OnClick()
     elseif trinket and arg1 == "RightButton" then GR.ToggleTrinkets(this.slot)
     elseif trinket and IsAltKeyDown() then GR.QueueToggle(this.slot)
     elseif arg1 == "RightButton" then return
-    elseif SpellIsTargeting() then PickupInventoryItem(this.slot) -- a poison or stone in hand: apply it here
+    -- A poison or stone in hand: apply it to this slot. Not SpellTargetItem: it takes
+    -- the first match (### SpellTargetItem), the main hand for twin daggers.
+    elseif SpellIsTargeting() then PickupInventoryItem(this.slot)
     elseif IsShiftKeyDown() then
         if ChatFrameEditBox:IsVisible() then ChatFrameEditBox:Insert(GetInventoryItemLink("player", this.slot)) end
     else

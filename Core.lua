@@ -100,11 +100,18 @@ function GR.Calling() return calling end
 -- K22: the set's ammo, which ClassicAPI's sets do not hold (slots 1-19), by item ID.
 -- UNVERIFIED: that EquipItemByName without dstSlot (the cursor path) equips ammo.
 function GR.AmmoID() return tonumber(string.match(GetInventoryItemLink("player", 0) or "", "item:(%d+)")) end
-local function Wear(id)
-    calling = true
-    C_EquipmentSet.UseEquipmentSet(id)
+local function Ammo(id)
     local ammo = db.ammo[C_EquipmentSet.GetEquipmentSetInfo(id)]
     if ammo and ammo > 0 and GR.AmmoID() ~= ammo and C_Item.GetItemCount(ammo) > 0 then C_Item.EquipItemByName(ammo) end
+end
+-- The sets our own call starts, until their EQUIPMENT_SWAP_PENDING: set
+-- before the call, so it holds whether the event comes inside it or after.
+local ours = {}
+local function Wear(id)
+    calling = true
+    ours[id] = true
+    if not C_EquipmentSet.UseEquipmentSet(id) then ours[id] = nil end
+    Ammo(id)
     calling = nil
 end
 
@@ -129,6 +136,23 @@ function GR.UseSet(id, once, situation)
             pending = id
             GR.Print("The rest of the set follows when combat ends.")
         end
+    end
+    Listen()
+end
+
+-- A set that another hand started: an /equipset macro line, a set button on an
+-- action bar (ClassicAPI's handler, Util/EquipmentManager.lua), another addon.
+-- It is a set worn by hand, finished as GR.UseSet finishes one.
+local function Others(id)
+    ByHand(id)
+    calling = true
+    Ammo(id)
+    calling = nil
+    if UnitIsDeadOrGhost("player") then
+        pending = id
+    elseif UnitAffectingCombat("player") and GR.OutOfPlace(id, "armor") then
+        pending = id
+        GR.Print("The rest of the set follows when combat ends.")
     end
     Listen()
 end
@@ -185,6 +209,7 @@ end
 
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("EQUIPMENT_SWAP_PENDING")
 events:RegisterEvent("EQUIPMENT_SWAP_FINISHED")
 events:RegisterEvent("EQUIPMENT_SETS_CHANGED")
 events:RegisterEvent("WEAR_EQUIPMENT_SET")
@@ -193,10 +218,12 @@ events:SetScript("OnEvent", function()
         if want[arg1] and GR.Worn(arg1) == want[arg1] then want[arg1] = nil; Listen() end
     elseif event == "EQUIPMENT_SETS_CHANGED" then
         stale = true
+    elseif event == "EQUIPMENT_SWAP_PENDING" then
+        if ours[arg1] then ours[arg1] = nil else Others(arg1) end
     elseif event == "WEAR_EQUIPMENT_SET" then
-        -- ClassicAPI's own handler swaps what it can (Util/EquipmentManager.lua).
-        ByHand(arg1)
-        if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then pending = arg1; Listen() end
+        -- A set button: EQUIPMENT_SWAP_PENDING follows when the swap starts.
+        -- UNVERIFIED: that no swap starts while dead; then the set waits here.
+        if UnitIsDeadOrGhost("player") then ByHand(arg1); pending = arg1; Listen() end
     elseif event == "BAG_UPDATE_DELAYED" then
         for slot, guid in pairs(want) do
             if not C_Item.IsItemGUIDInInventory(guid) then want[slot] = nil; GR.Redraw(slot) end

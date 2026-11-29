@@ -17,10 +17,17 @@ the gear you wear. For World of Warcraft 1.12.1 with ClassicAPI.
   item, so two identical daggers with different poisons are two items, and
   it remembers your ammo. Drag a set from the list onto an action bar to make
   a set button. Item tooltips name the sets an item is in.
-- **Equip a set** from the window, the Sets button's menu, `/gr equip <name>`
-  or a set button on an action bar. In combat your weapons change at once and
-  the rest follows when combat ends. A choice made while you are dead waits
-  until you are alive.
+- **Equip a set** from the window, the Sets button's menu, `/gr equip <name>`,
+  `/equipset <name>` or a set button on an action bar. In combat your weapons
+  change at once and the rest follows when combat ends. A choice made while
+  you are dead waits until you are alive.
+- **Sets in macros.** A macro with these two lines shows the set's icon and
+  tooltip and puts the set on (the name must match exactly, capitals too):
+
+  ```
+  #showtooltip
+  /equipset PvP
+  ```
 - **The gear bar and the trinket bar.** Hover a gear button for the other
   items that fit that slot; click one to put it on (right-click: the other
   ring or trinket slot). The empty button takes the item off. Hover a trinket
