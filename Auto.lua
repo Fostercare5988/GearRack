@@ -102,47 +102,17 @@ local lookDue
 local function LookDue() lookDue = nil; Look() end
 local function Ask() if not lookDue then lookDue = true; C_Timer.After(0, LookDue) end end
 
--- The target's set until it is worn: a swap refused (another one running, a
--- locked item) or ended with a weapon out of place (### EQUIPMENT_SWAP_FINISHED:
--- success nil) is tried again when the swap or the lock is over; three tries,
--- as Core's Try (the MC play, 2026-11-22: one of two weapons changed).
--- Done when what can go on is on: in combat the weapons; a missing item is not
--- waited for (a set that lacked one swapped three times at every target).
-local aim, tries
-local again = CreateFrame("Frame")
-local function Aim()
-    if GR.Calling() then return end
-    local name = C_EquipmentSet.GetEquipmentSetInfo(aim or 0)
-    if not name or not GR.OutOfPlace(aim, UnitAffectingCombat("player") and "weapons") then
-        aim = nil
-    elseif UnitIsDeadOrGhost("player") or not C_EquipmentSet.CanUseEquipmentSets()
-        or C_EquipmentSet.EquipmentSetContainsLockedItems(aim) then
-        -- waits for the swap's end or the lock
-    elseif tries == 3 then
-        aim = nil
-        GR.Print("Could not put on all of " .. name .. ".")
-    else
-        tries = tries + 1
-        GR.UseSet(aim, true)
-    end
-    if aim then
-        again:RegisterEvent("EQUIPMENT_SWAP_FINISHED")
-        again:RegisterEvent("ITEM_LOCK_CHANGED")
-    else
-        again:UnregisterAllEvents()
-    end
-end
-again:SetScript("OnEvent", Aim)
-
--- The target, a fifth of a second after the last change (tabbing swaps once).
+-- The target's set, a fifth of a second after the last change (tabbing swaps
+-- once). Core puts on what can go on now and waits for a running swap, a lock or
+-- a cast, three goes each (the MC play, 2026-11-22: one of two weapons changed);
+-- in combat it is done when the weapons are on, and a missing item is not waited for.
 local wait
 local function Target()
     wait = nil
     if not UnitCanAttack("player", "target") or UnitIsDead("target") then return end
     local kind = UnitCreatureType("target")
-    aim = isType[kind] and SetID(db.target[kind]) or SetID(db.target.other) -- a type left Off is "other"
-    tries = 0
-    Aim()
+    local id = isType[kind] and SetID(db.target[kind]) or SetID(db.target.other) -- a type left Off is "other"
+    if id then GR.UseSet(id, true) end
 end
 
 -- KP-64, at the first login: the rows' keys only; a form's while the character

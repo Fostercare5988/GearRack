@@ -18,9 +18,13 @@ the gear you wear. For World of Warcraft 1.12.1 with ClassicAPI.
   it remembers your ammo. Drag a set from the list onto an action bar to make
   a set button. Item tooltips name the sets an item is in.
 - **Equip a set** from the window, the Sets button's menu, `/gr equip <name>`,
-  `/equipset <name>` or a set button on an action bar. In combat your weapons
-  change at once and the rest follows when combat ends. A choice made while
-  you are dead waits until you are alive.
+  `/equipset <name>` or a set button on an action bar, at almost any moment.
+  In combat your weapons change at once and the rest follows when combat ends.
+  While you cast or channel (mounting, gathering a herb) your weapons change at
+  once and the rest the moment the cast ends. A set chosen while you are dead,
+  while another set is still going on, or while an item is locked or held on
+  the cursor goes on as soon as it can. An item picked from a menu waits the
+  same way.
 - **Sets in macros.** A macro with these two lines shows the set's icon and
   tooltip and puts the set on (the name must match exactly, capitals too):
 
@@ -79,7 +83,8 @@ Right-click a minimap button for the same page.
 
 ClassicAPI does the work: the sets are its own (`C_EquipmentSet`: create,
 save, delete, the slots a set leaves out, equipping, the set button on an
-action bar), items are moved without the cursor (`C_Item.EquipItemByName`)
+action bar, whose press GearRack takes over so that it waits for a cast
+instead of refusing), items are moved without the cursor (`C_Item.EquipItemByName`)
 and named by their GUIDs (`C_Item.GetItemGUID`, `IsLocked`,
 `IsItemGUIDInInventory`, `GameTooltip:SetItemByGUID`), the menus list
 `GetInventoryItemsForSlot` and `C_PlayerInfo.CanUseItem`, and the bars count

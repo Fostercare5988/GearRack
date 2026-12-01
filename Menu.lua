@@ -22,18 +22,13 @@ menu:Hide()
 local owner, slot, sets, drawer -- what the menu shows
 local entries, list, found = {}, {}, {}
 
--- A location code of GetInventoryItemsForSlot to the item's GUID (### C_EquipmentSet.GetItemLocations:
--- bits 0-7 the slot, 8-15 the bag, BAGS set for a bag).
-local inBag, worn = {}, {}
+-- A location code of GetInventoryItemsForSlot to the item's GUID and cooldown.
 local function Locate(at)
-    local inside = at % 256
-    if math.floor(at / ITEM_INVENTORY_LOCATION_BAGS) % 2 == 1 then
-        inBag.bagID, inBag.slotIndex = math.floor(at / 256) % 256, inside
-        return C_Item.GetItemGUID(inBag), GetContainerItemCooldown(inBag.bagID, inside)
-    end
+    local where = GR.Location(at)
+    if not where then return end
+    if where.bagID then return C_Item.GetItemGUID(where), GetContainerItemCooldown(where.bagID, where.slotIndex) end
     if drawer then return end -- the drawer lists the bags only
-    worn.equipmentSlotIndex = inside
-    return C_Item.GetItemGUID(worn), GetInventoryItemCooldown("player", inside)
+    return C_Item.GetItemGUID(where), GetInventoryItemCooldown("player", where.equipmentSlotIndex)
 end
 
 local function Entry(n)

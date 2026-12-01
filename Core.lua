@@ -63,17 +63,42 @@ function GR.Sets()
     return sorted, names
 end
 
--- What waits: one item per slot (K8) and a set to finish (K2).
-local want, tries, pending = {}, {}, nil
+-- What waits: one item per slot (K8), and the set that goes on as far as it can
+-- now and the rest when what stops it is over (K2).
+local want, tries = {}, {}
 GR.want = want
+local pending, single, phase, goes, told -- the set, a target's?, the stage, its goes, the combat line said
 
 local events = CreateFrame("Frame")
 local WAITING = { "ITEM_LOCK_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "BAG_UPDATE_DELAYED" }
+local CAST_END = { "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP" } -- ### UNIT_SPELLCAST_* events
 local function Listen()
     local on = pending or next(want)
     for _, e in ipairs(WAITING) do
         if on then events:RegisterEvent(e) else events:UnregisterEvent(e) end
     end
+    for _, e in ipairs(CAST_END) do
+        if on then events:RegisterUnitEvent(e, "player") else events:UnregisterEvent(e) end
+    end
+end
+
+-- A cast or a channel of yours (### C_Spell.UnitCastingInfo, ChannelInfo). GearRack
+-- 1.x measured in play that one (mounting, gathering herbs) does not stop a weapon
+-- swap; the armor waited for its end, as here (that part not measured).
+local function Busy() return C_Spell.CastingInfo() or C_Spell.ChannelInfo() end
+
+-- A location code (### C_EquipmentSet.GetItemLocations: bits 0-7 the slot, 8-15
+-- the bag, the BAGS bit for a bag) as an item location for C_Item; nil for 1
+-- ignored, 0 saved empty, -1 missing, and the bank.
+local inBag, inSlot = {}, {}
+function GR.Location(at)
+    if at < 2 or math.floor(at / ITEM_INVENTORY_LOCATION_BANK) % 2 == 1 then return end
+    if math.floor(at / ITEM_INVENTORY_LOCATION_BAGS) % 2 == 1 then
+        inBag.bagID, inBag.slotIndex = math.floor(at / 256) % 256, at % 256
+        return inBag
+    end
+    inSlot.equipmentSlotIndex = at % 256
+    return inSlot
 end
 
 -- Whether a slot of the set is not in place yet; `part` "weapons" or "armor"
@@ -93,9 +118,8 @@ function GR.OutOfPlace(id, part)
 end
 
 -- ClassicAPI's lock events fire inside its calls (Mail, 2026-11-17): a lock
--- our own call makes is no reason to try again, here or in Auto.lua.
+-- our own call makes is no reason to try again.
 local calling
-function GR.Calling() return calling end
 
 -- K22: the set's ammo, which ClassicAPI's sets do not hold (slots 1-19), by item ID.
 -- UNVERIFIED: that EquipItemByName without dstSlot (the cursor path) equips ammo.
@@ -115,62 +139,110 @@ local function Wear(id)
     calling = nil
 end
 
--- K2: in combat the weapons change at once and the rest when combat ends;
--- dead, all of it waits. `once`: a set for a target, not finished later.
--- A set worn by hand (not `once`, not a `situation`) is the one the Sets
--- button names (`current`, as 1.x's CurrentSet), and it stops the queues of
--- the trinket slots it holds, as TrinketMenu's manual choices do.
+-- During a cast or channel: the set's weapons that wait in the bags, one by one
+-- (C_Item.EquipItemByName, the call 1.x measured through casts). A weapon in
+-- another worn slot waits with the armor: the set's own swap puts all of it right
+-- at the end. Without `send`, only whether one would go.
+local function Weapons(id, send)
+    local any
+    for slot, at in pairs(C_EquipmentSet.GetItemLocations(id)) do
+        local where = GR.WEAPON[slot] and GR.Location(at)
+        if where and where.bagID then
+            any = true
+            if send then
+                calling = true
+                C_Item.EquipItemByName(C_Item.GetItemGUID(where), slot)
+                calling = nil
+            end
+        end
+    end
+    return any
+end
+
+-- K2: a set goes on as far as it can now, and what cannot waits for what stops
+-- it: death, a swap running, a locked item or an item on the cursor (all of it);
+-- combat (the armor; ClassicAPI moves the weapons only); a cast or channel (the
+-- armor, and a weapon from another worn slot). Up to three goes at each stage: one
+-- weapon can stay behind in a swap (the MC play, 2026-11-22). A set for a target
+-- (`single`) is what can go on now: nothing after combat or death, no combat line.
+local function Go()
+    local id = pending
+    local name = id and C_EquipmentSet.GetEquipmentSetInfo(id)
+    if not name then pending = nil; return end
+    if UnitIsDeadOrGhost("player") then
+        if single then pending = nil end
+        return
+    end
+    if not C_EquipmentSet.CanUseEquipmentSets() or C_EquipmentSet.EquipmentSetContainsLockedItems(id)
+        or CursorHasItem() then return end
+    local now = UnitAffectingCombat("player") and "fight" or Busy() and "cast" or "free"
+    if now ~= phase then phase, goes = now, 0 end
+    if now == "free" then
+        if not GR.OutOfPlace(id) then pending = nil; return end -- all of it is on
+    elseif now == "fight" then
+        if not GR.OutOfPlace(id, "weapons") then
+            if single then pending = nil end
+            return
+        end
+    elseif not Weapons(id) then
+        return -- the rest at the cast's end
+    end
+    if goes == 3 then
+        if now == "cast" or (now == "fight" and not single) then return end -- the rest after it
+        pending = nil
+        GR.Print("Could not put on all of " .. name .. ".")
+        return
+    end
+    goes = goes + 1
+    if now == "cast" then Weapons(id, true) else Wear(id) end
+    if now == "fight" and not single and not told and GR.OutOfPlace(id, "armor") then
+        told = true
+        GR.Print("The rest of the set follows when combat ends.")
+    end
+end
+
+-- A set worn by hand (not `once`, not a `situation`) is the one the Sets button
+-- names (`current`, as 1.x's CurrentSet), and it stops the queues of the trinket
+-- slots it holds, as TrinketMenu's manual choices do. The latest set wins.
 local function ByHand(id)
     db.current = C_EquipmentSet.GetEquipmentSetInfo(id)
     GR.QueueSet(id)
     GR.SetsChanged()
 end
 function GR.UseSet(id, once, situation)
-    pending = nil
     if not once and not situation then ByHand(id) end
-    if UnitIsDeadOrGhost("player") then
-        if not once then pending = id end
-    else
-        Wear(id)
-        if not once and UnitAffectingCombat("player") and GR.OutOfPlace(id, "armor") then
-            pending = id
-            GR.Print("The rest of the set follows when combat ends.")
-        end
-    end
+    pending, single, phase, told = id, once, nil, nil
+    Go()
     Listen()
 end
 
--- A set that another hand started: an /equipset macro line, a set button on an
--- action bar (ClassicAPI's handler, Util/EquipmentManager.lua), another addon.
--- It is a set worn by hand, finished as GR.UseSet finishes one.
+-- GAP: ClassicAPI's set button (### WEAR_EQUIPMENT_SET; Util/EquipmentManager.lua)
+-- refuses while you cast or an item of the set is locked: "You can't do that right
+-- now". GearRack 1.x's set macros swapped through casts, so the button is a GearRack
+-- choice that waits for what stops it. A DLL should let a set button wait instead.
+function EquipmentManager_EquipSet(setID) GR.UseSet(setID) end
+
+-- A set that another hand started: an /equipset macro line, another addon. It is
+-- a set worn by hand: its ammo, and what that swap could not do is finished by Go.
 local function Others(id)
     ByHand(id)
     calling = true
     Ammo(id)
     calling = nil
-    if UnitIsDeadOrGhost("player") then
-        pending = id
-    elseif UnitAffectingCombat("player") and GR.OutOfPlace(id, "armor") then
-        pending = id
+    pending, single, phase, told = id, nil, nil, nil
+    if UnitAffectingCombat("player") and GR.OutOfPlace(id, "armor") then
+        told = true
         GR.Print("The rest of the set follows when combat ends.")
     end
     Listen()
 end
 
-local function Finish()
-    if not pending or UnitIsDeadOrGhost("player") or UnitAffectingCombat("player") then return end
-    local id = pending
-    pending = nil
-    Wear(id)
-    Listen()
-end
-
--- K8: a choice is tried now, or when what stops it is over: combat for
+-- K8: a choice is tried now, or when what stops it is over: combat and a cast for
 -- armor, death, a lock, a set swap. Done when the slot shows the item.
 local function Try(slot)
     local guid = want[slot]
     if GR.Worn(slot) == guid then want[slot] = nil; return end
-    if UnitIsDeadOrGhost("player") or (UnitAffectingCombat("player") and not GR.WEAPON[slot])
+    if UnitIsDeadOrGhost("player") or (not GR.WEAPON[slot] and (UnitAffectingCombat("player") or Busy()))
         or not C_EquipmentSet.CanUseEquipmentSets() or C_Item.IsLocked(guid) then return end
     if tries[slot] == 3 then
         want[slot] = nil
@@ -189,6 +261,10 @@ local function TryAll()
         if not want[slot] then GR.Redraw(slot) end
     end
     Listen()
+end
+local function Wake()
+    Go()
+    TryAll()
 end
 
 -- A choice by hand (`auto` nil) while a situation holds is kept for its end (K14).
@@ -212,7 +288,6 @@ events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("EQUIPMENT_SWAP_PENDING")
 events:RegisterEvent("EQUIPMENT_SWAP_FINISHED")
 events:RegisterEvent("EQUIPMENT_SETS_CHANGED")
-events:RegisterEvent("WEAR_EQUIPMENT_SET")
 events:SetScript("OnEvent", function()
     if event == "PLAYER_EQUIPMENT_CHANGED" then
         if want[arg1] and GR.Worn(arg1) == want[arg1] then want[arg1] = nil; Listen() end
@@ -220,18 +295,15 @@ events:SetScript("OnEvent", function()
         stale = true
     elseif event == "EQUIPMENT_SWAP_PENDING" then
         if ours[arg1] then ours[arg1] = nil else Others(arg1) end
-    elseif event == "WEAR_EQUIPMENT_SET" then
-        -- A set button: EQUIPMENT_SWAP_PENDING follows when the swap starts.
-        -- UNVERIFIED: that no swap starts while dead; then the set waits here.
-        if UnitIsDeadOrGhost("player") then ByHand(arg1); pending = arg1; Listen() end
     elseif event == "BAG_UPDATE_DELAYED" then
         for slot, guid in pairs(want) do
             if not C_Item.IsItemGUIDInInventory(guid) then want[slot] = nil; GR.Redraw(slot) end
         end
         Listen()
+    elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+        C_Timer.After(0, Wake) -- a frame on: the docs do not say CastingInfo is clear during the event
     elseif not calling then -- combat or death over, a lock changed, a set swap ended
-        Finish()
-        TryAll()
+        Wake()
     end
 end)
 

@@ -21,15 +21,15 @@ local function Near(start, duration) return start == 0 or start + duration - Get
 local function Later(at) if at > GetTime() and (not nextAt or at < nextAt) then nextAt = at end end
 
 -- A carried copy of `id` in the bags, not chosen for the other slot
--- (### GetInventoryItemsForSlot, the bag codes as Menu.lua reads them).
-local found, inBag = {}, {}
+-- (### GetInventoryItemsForSlot; GR.Location reads its codes).
+local found = {}
 local function Carried(id, s)
     table.wipe(found)
     GetInventoryItemsForSlot(s, found)
     for at, link in pairs(found) do
-        if math.floor(at / ITEM_INVENTORY_LOCATION_BAGS) % 2 == 1 and tonumber(string.match(link, "item:(%d+)")) == id then
-            inBag.bagID, inBag.slotIndex = math.floor(at / 256) % 256, at % 256
-            local guid = C_Item.GetItemGUID(inBag)
+        local where = GR.Location(at)
+        if where and where.bagID and tonumber(string.match(link, "item:(%d+)")) == id then
+            local guid = C_Item.GetItemGUID(where)
             if guid and GR.want[27 - s] ~= guid then return guid end
         end
     end
