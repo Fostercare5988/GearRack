@@ -2,7 +2,7 @@
 ## Title: |cffff9e38GearRack|r |cffffd6a8[Fostercare5988]|r
 ## Notes: Gear sets, sets that put themselves on, and bars of the gear you wear
 ## Author: Fostercare5988
-## Version: 1.0.1
+## Version: 1.1.0
 ## IconTexture: Interface\AddOns\GearRack\media\GearRack-Icon
 ## SavedVariablesPerCharacter: GearRackDB
 ## LoadSavedVariablesFirst: 1
