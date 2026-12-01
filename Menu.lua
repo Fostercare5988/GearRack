@@ -1,11 +1,14 @@
 -- GearRack: one menu for every owner (K7). For a slot: the carried items that
 -- fit it and that the character can wear, each copy on its own, and an empty
 -- button that takes the worn item off. For the Sets button: every set by name.
+-- Each button is the bars' look: the classic square frame, the hover glow and
+-- the rarity ring (Bars.lua).
 local _, GR = ...
 local db = GearRackDB
 
 local SIZE, STEP, PAD = 36, 40, 4
 local FLAT = "Interface\\Buttons\\WHITE8X8"
+local UNKNOWN = "Interface\\Icons\\INV_Misc_QuestionMark" -- an item the client has not read yet
 
 local menu = CreateFrame("Frame", "GearRackMenu", UIParent)
 menu:SetFrameStrata("DIALOG")
@@ -16,7 +19,6 @@ menu:SetBackdropColor(0.06, 0.06, 0.06, 0.92)
 menu:SetBackdropBorderColor(0, 0, 0)
 menu:Hide()
 
-local GOLD = { r = 1, g = 0.82, b = 0 } -- the worn set's edge
 local owner, slot, sets, drawer -- what the menu shows
 local entries, list, found = {}, {}, {}
 
@@ -67,10 +69,11 @@ local function FillItems(s)
             e.start, e.duration, e.enable = start, duration, enable
         end
     end
-    if here and not drawer then
+    if here and not drawer then -- the empty button: the slot's own empty picture
         n = n + 1
         local e = Entry(n)
-        e.guid, e.off, e.set, e.worn, e.icon, e.enable = nil, true, nil, nil, nil, 0
+        e.guid, e.off, e.set, e.worn, e.icon, e.enable = nil, true, nil, nil, GR.EMPTY[s], 0
+        e.quality = nil -- the entry may have been an item's: no ring
     end
     table.sort(list, Better)
     return n
@@ -119,15 +122,23 @@ local function Pooled(i)
     if b then return b end
     b = CreateFrame("Button", nil, menu)
     b:SetHeight(SIZE)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon = b:CreateTexture(nil, "BACKGROUND")
     b.icon:SetSize(SIZE, SIZE)
     b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.edge = GR.Edge(b)
-    b.edge:SetAllPoints(b.icon)
+    -- The action button's frame and glow (ActionButtonTemplate.xml), on the icon:
+    -- a set's button is wider, its name beside the icon.
+    local frame = b:CreateTexture(nil, "ARTWORK")
+    frame:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+    frame:SetSize(66, 66)
+    frame:SetPoint("CENTER", b.icon, "CENTER", 0, -1)
+    local glow = b:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+    glow:SetBlendMode("ADD")
+    glow:SetAllPoints(b.icon)
     b.cooldown = CreateFrame("Cooldown", nil, b)
     b.cooldown:SetAllPoints(b.icon)
     b.cooldown:SetCountdownFormatter(GR.Countdown)
+    b.ring = GR.Ring(b, b.icon)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.label:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -148,14 +159,13 @@ local function Show(n)
     if sets then per, width = 1, 170 end
     local across, lines = math.min(n, per), math.ceil(n / per)
     local sideways = way == "LEFT" or way == "RIGHT"
+    local ring = drawer and 12 or 16
     for i = 1, n do
         local b, e = Pooled(i), list[i]
         b.entry = e
         b:SetWidth(width)
-        b.icon:SetTexture(e.icon or "Interface\\Buttons\\UI-Quickslot")
-        local color = e.worn and GOLD or e.quality and ITEM_QUALITY_COLORS[e.quality]
-        if color and not e.off then b.edge:SetBackdropBorderColor(color.r, color.g, color.b)
-        else b.edge:SetBackdropBorderColor(0, 0, 0) end
+        b.icon:SetTexture(e.icon or UNKNOWN)
+        GR.Paint(b.ring, ring, e.worn and GR.GOLD or e.quality and GR.RARITY[e.quality])
         b.label:SetText(sets and e.name or "")
         GR.Timing(b, e.start or 0, e.duration or 0, e.enable)
         GR.DrawPoison(b, e.guid)

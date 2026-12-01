@@ -34,7 +34,10 @@ the gear you wear. For World of Warcraft 1.12.1 with ClassicAPI.
   (on the bar, the character window or Gear sets) for every trinket in your
   bags: left-click puts it in the upper slot, right-click in the lower. Click a bar button to use the item, Shift-click
   to link it. Alt-click a slot on your character window to add it to the gear
-  bar or take it off. Hold Ctrl and Shift and drag a bar to move it.
+  bar or take it off. Hold Ctrl and Shift and drag a bar to move it. Every
+  button on the bars and in their menus has the classic square frame, and an
+  item of uncommon quality or better wears a ring in its rarity colour: green,
+  blue, purple, orange.
 - **Trinkets window and automatic swap.** Open it with the trinket on the
   minimap, a right-click on a trinket button, or `/gr trinkets`. Each slot has
   its own list in priority order with a stop line; turn on "Swap

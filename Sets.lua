@@ -9,6 +9,16 @@ local FLAT = "Interface\\Buttons\\WHITE8X8"
 local QUESTION = "INV_Misc_QuestionMark"
 local SIZE, STEP, ROW, VISIBLE, WIDTH = 36, 40, 24, 13, 304
 
+-- The window's slots keep the flat look: a 1 px edge round the icon.
+local function Edge(b)
+    local edge = CreateFrame("Frame", nil, b)
+    edge:SetPoint("TOPLEFT", b, "TOPLEFT", -1, 1)
+    edge:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 1, -1)
+    edge:SetBackdrop({ edgeFile = FLAT, edgeSize = 1 })
+    edge:SetBackdropBorderColor(0, 0, 0)
+    return edge
+end
+
 local window = CreateFrame("Frame", "GearRackSetsWindow", UIParent)
 window:SetSize(WIDTH, 528)
 window:SetPoint("CENTER", UIParent, "CENTER", 0, 40) -- until moved; the client keeps its place then
@@ -80,7 +90,7 @@ local function Slot(slot, way, x, y)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.edge = GR.Edge(b)
+    b.edge = Edge(b)
     -- A slot left out of the set: dark, with a red cross.
     b.out = b.edge:CreateTexture(nil, "OVERLAY")
     b.out:SetSize(18, 18)

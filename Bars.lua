@@ -1,6 +1,7 @@
 -- GearRack: the gear bar and the trinket bar (K4-K6, K10). Their buttons are
--- the stock action button's parts (FrameXML ActionButtonTemplate.xml) with a
--- native Cooldown that counts down, as on ActionBars' bars.
+-- the stock action button (FrameXML ActionButtonTemplate.xml: the classic square
+-- frame and its hover glow) with a native Cooldown that counts down, as on
+-- ActionBars' bars, and the rarity ring of GearRack 1.x.
 local _, GR = ...
 local db = GearRackDB
 
@@ -33,14 +34,29 @@ end
 empty[0] = select(2, GetInventorySlotInfo("AmmoSlot"))
 GR.EMPTY = empty
 
--- A 1 px edge: a frame round the button that draws only its border.
-function GR.Edge(b)
-    local edge = CreateFrame("Frame", nil, b)
-    edge:SetPoint("TOPLEFT", b, "TOPLEFT", -1, 1)
-    edge:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 1, -1)
-    edge:SetBackdrop({ edgeFile = FLAT, edgeSize = 1 })
-    edge:SetBackdropBorderColor(0, 0, 0)
-    return edge
+-- The rarity ring of GearRack 1.x (the user's "old school borders", 2026-12-01):
+-- the tooltip border in the item's rarity colour, 2 px out from the icon and over
+-- the cooldown's sweep. None for a common or poor item. 16 px on the gear bar and
+-- its menus, 12 on the trinket bar and the drawer, the colours 1.x's, as it drew them.
+local RINGS = {}
+for _, size in ipairs({ 12, 16 }) do
+    RINGS[size] = { edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = size,
+        insets = { left = 0, right = 0, top = 0, bottom = 0 } }
+end
+GR.RARITY = { [2] = { 0.05, 1, 0.15 }, [3] = { 0, 0.7, 1 }, [4] = { 0.85, 0.2, 1 }, [5] = { 1, 0.55, 0 },
+    [6] = { 0.95, 0.85, 0.4 } }
+GR.GOLD = { 1, 0.82, 0 } -- the worn set's ring in the Sets menu
+function GR.Ring(b, around)
+    local ring = CreateFrame("Frame", nil, b)
+    ring:SetPoint("TOPLEFT", around, "TOPLEFT", -2, 2)
+    ring:SetPoint("BOTTOMRIGHT", around, "BOTTOMRIGHT", 2, -2)
+    ring:SetFrameLevel(b:GetFrameLevel() + 2)
+    return ring
+end
+-- `color` a GR.RARITY or GR.GOLD entry; nil: no ring.
+function GR.Paint(ring, size, color)
+    if ring.edgeSize ~= size then ring.edgeSize = size; ring:SetBackdrop(RINGS[size]) end
+    if color then ring:SetBackdropBorderColor(color[1], color[2], color[3], 1) else ring:SetBackdropBorderColor(0, 0, 0, 0) end
 end
 
 -- A cooldown on `b`, restarted only when its timing changes.
@@ -122,33 +138,34 @@ local function OnClick()
     end
 end
 
+-- A slot's button also has its cooldown, its ring and two marks on the ring;
+-- the Sets and Events buttons are the plain square.
 GR.buttons = {}
 local function Button(name, bar, slot)
     local b = CreateFrame("CheckButton", name, bar.holder, "ActionButtonTemplate")
     b.icon, b.hotkey, b.bar, b.slot = _G[name .. "Icon"], _G[name .. "HotKey"], bar, slot
     _G[name .. "Cooldown"]:SetParent(hidden) -- the 1.12 Model; the native one counts down
-    _G[name .. "NormalTexture"]:SetAlpha(0)
-    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.edge = GR.Edge(b)
-    b.cooldown = CreateFrame("Cooldown", nil, b)
-    b.cooldown:SetAllPoints(b)
-    b.cooldown:SetCountdownFormatter(GR.Countdown)
-    -- K8: the item that waits for this slot, in the corner.
-    b.wait = b.edge:CreateTexture(nil, "OVERLAY")
-    b.wait:SetSize(16, 16)
-    b.wait:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
-    b.wait:Hide()
-    -- K20: a small gear while the slot's queue is on, grey while it holds.
-    b.queue = b.edge:CreateTexture(nil, "OVERLAY")
-    b.queue:SetSize(14, 14)
-    b.queue:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1)
-    b.queue:SetTexture(GR.MEDIA .. "GearRack-Icon")
-    b.queue:Hide()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnEnter", OnEnter)
     b:SetScript("OnLeave", OnLeave)
     b:SetScript("OnClick", OnClick)
     GR.buttons[#GR.buttons + 1] = b
+    if not slot then return b end
+    b.cooldown = CreateFrame("Cooldown", nil, b)
+    b.cooldown:SetAllPoints(b)
+    b.cooldown:SetCountdownFormatter(GR.Countdown)
+    b.ring = GR.Ring(b, b)
+    -- K8: the item that waits for this slot, in the corner.
+    b.wait = b.ring:CreateTexture(nil, "OVERLAY")
+    b.wait:SetSize(16, 16)
+    b.wait:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+    b.wait:Hide()
+    -- K20: a small gear while the slot's queue is on, grey while it holds.
+    b.queue = b.ring:CreateTexture(nil, "OVERLAY")
+    b.queue:SetSize(14, 14)
+    b.queue:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1)
+    b.queue:SetTexture(GR.MEDIA .. "GearRack-Icon")
+    b.queue:Hide()
     return b
 end
 
@@ -156,8 +173,7 @@ local function Draw(b)
     local slot = b.slot
     local texture = GetInventoryItemTexture("player", slot)
     b.icon:SetTexture(texture or empty[slot])
-    local color = texture and ITEM_QUALITY_COLORS[GetInventoryItemQuality("player", slot) or -1]
-    if color then b.edge:SetBackdropBorderColor(color.r, color.g, color.b) else b.edge:SetBackdropBorderColor(0, 0, 0) end
+    GR.Paint(b.ring, b.bar.drawer and 12 or 16, texture and GR.RARITY[GetInventoryItemQuality("player", slot) or 0])
     local guid = GR.want[slot]
     if guid then b.wait:SetTexture(C_Item.GetItemIcon(guid)); b.wait:Show() else b.wait:Hide() end
     local queue = db.queue[slot] and GR.QueueState(slot)
