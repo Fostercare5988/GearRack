@@ -87,6 +87,7 @@ for i = 1, VISIBLE do
     r.mark:SetAllPoints(r)
     r.mark:SetTexture(FLAT)
     r.mark:SetVertexColor(1, 0.82, 0, 0.2)
+    GR.Glow(r, GR.BAND)
     r:SetScript("OnClick", function()
         picked = picked ~= this.index and this.index or nil
         Draw()

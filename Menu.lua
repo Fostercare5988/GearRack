@@ -131,10 +131,7 @@ local function Pooled(i)
     frame:SetTexture("Interface\\Buttons\\UI-Quickslot2")
     frame:SetSize(66, 66)
     frame:SetPoint("CENTER", b.icon, "CENTER", 0, -1)
-    local glow = b:CreateTexture(nil, "HIGHLIGHT")
-    glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-    glow:SetBlendMode("ADD")
-    glow:SetAllPoints(b.icon)
+    GR.Glow(b, GR.SQUARE, b.icon)
     b.cooldown = CreateFrame("Cooldown", nil, b)
     b.cooldown:SetAllPoints(b.icon)
     b.cooldown:SetCountdownFormatter(GR.Countdown)
@@ -195,13 +192,15 @@ local function Refresh()
     if n == 0 then GR.CloseMenu() else Show(n) end
 end
 
--- Redrawn while open only (BAG_UPDATE_DELAYED, the worn gear, the sets).
-local OPEN = { "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED", "EQUIPMENT_SWAP_FINISHED" }
+-- Redrawn while open only (BAG_UPDATE_DELAYED, the worn gear, the sets). A set
+-- swap needs no event of its own: each slot it changes fires PLAYER_EQUIPMENT_CHANGED.
+local OPEN = { "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED" }
 menu:SetScript("OnEvent", Refresh)
 -- A trinket slot opens the drawer wherever it is hovered (the bar, the
--- character window, Gear sets): left-click upper, right-click lower.
+-- character window, Gear sets): left-click upper, right-click lower. None
+-- with an item on the cursor or the repair hammer (as 1.x).
 local function Open(o, s, w, d)
-    if (menu:IsShown() and owner == o) or CursorHasItem() then return end
+    if (menu:IsShown() and owner == o) or CursorHasItem() or InRepairMode() then return end
     owner, slot, sets, way, drawer = o, s, s == nil, w, d or s == 13 or s == 14
     Refresh()
     if menu:IsShown() then

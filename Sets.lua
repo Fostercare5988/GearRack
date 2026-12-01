@@ -90,6 +90,7 @@ local function Slot(slot, way, x, y)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    GR.Glow(b, GR.SQUARE)
     b.edge = Edge(b)
     -- A slot left out of the set: dark, with a red cross.
     b.out = b.edge:CreateTexture(nil, "OVERLAY")
@@ -131,6 +132,7 @@ iconButton:SetSize(26, 26)
 iconButton:SetPoint("LEFT", box, "RIGHT", 10, 0)
 iconButton.texture = iconButton:CreateTexture(nil, "ARTWORK")
 iconButton.texture:SetAllPoints(iconButton)
+GR.Glow(iconButton, GR.SQUARE)
 iconButton:SetScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     GameTooltip:SetText("The set's icon")
@@ -257,6 +259,7 @@ for i = 1, VISIBLE do
     r.mark:SetAllPoints(r)
     r.mark:SetTexture(FLAT)
     r.mark:SetVertexColor(1, 0.82, 0, 0.2)
+    GR.Glow(r, GR.BAND)
     r:RegisterForDrag("LeftButton")
     -- A click puts the set on and shows it, as 1.x's set list did.
     r:SetScript("OnClick", function() Choose(this.id); GR.UseSet(this.id) end)
@@ -322,9 +325,8 @@ window:SetScript("OnEvent", function()
     elseif not due then due = true; C_Timer.After(0, Due) end
 end)
 window:SetScript("OnShow", function()
-    for _, e in ipairs({ "EQUIPMENT_SETS_CHANGED", "EQUIPMENT_SWAP_FINISHED", "PLAYER_EQUIPMENT_CHANGED" }) do
-        this:RegisterEvent(e)
-    end
+    this:RegisterEvent("EQUIPMENT_SETS_CHANGED")
+    this:RegisterEvent("PLAYER_EQUIPMENT_CHANGED") -- also each slot a set swap changes
     -- At opening, the set the Sets button names; else the one shown last.
     Choose(GR.CurrentSet() or chosen)
     GR.AutoWatch() -- nothing changes by itself while the window shows (K14)
@@ -375,6 +377,7 @@ for i = 1, COLUMNS * LINES do
     local cell = CreateFrame("Button", nil, picker)
     cell:SetSize(CELL - 2, CELL - 2)
     cell:SetPoint("TOPLEFT", picker, "TOPLEFT", 6 + (i - 1) % COLUMNS * CELL, -6 - math.floor((i - 1) / COLUMNS) * CELL)
+    GR.Glow(cell, GR.SQUARE)
     cell:SetScript("OnClick", function()
         icon = this.icon
         iconButton.texture:SetTexture(GR.Icon(icon))

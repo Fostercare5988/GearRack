@@ -104,7 +104,6 @@ local function Watch()
     GR.Redraw(13)
     GR.Redraw(14)
 end
-GR.QueueWatch = Watch
 events:SetScript("OnEvent", function()
     if event == "PLAYER_EQUIPMENT_CHANGED" and arg1 ~= 13 and arg1 ~= 14 then return end
     if event == "UNIT_AURA_DELTA" and not arg2.isFullUpdate and not arg2.removedAuraInstanceIDs then return end
@@ -117,7 +116,7 @@ function GR.QueueState(s) return not db.queue[s].on and "off" or hold[s] and "ho
 function GR.QueueSwitch(s, on)
     db.queue[s].on = on and true or false
     Watch()
-    if GR.TrinketsChanged then GR.TrinketsChanged() end
+    GR.TrinketsChanged()
 end
 function GR.QueueToggle(s)
     GR.QueueSwitch(s, not db.queue[s].on)

@@ -13,7 +13,7 @@ local PLACE = { "ZONE_CHANGED_NEW_AREA" }
 
 -- K14's order. key: the saved key; label: the page's; events: what wakes it.
 -- UNVERIFIED on OctoWoW: that its own foods and drinks name their aura "Food" or "Drink".
-GR.SITUATIONS = {
+local SITUATIONS = {
     { key = "mounted", label = "Mounted", events = { "PLAYER_MOUNT_DISPLAY_CHANGED", "ZONE_CHANGED_NEW_AREA" },
         read = function() return IsMounted() and Instance() ~= "raid" end },
     { key = "water", label = "Under water", events = { "MIRROR_TIMER_START", "MIRROR_TIMER_STOP" },
@@ -44,7 +44,7 @@ local rows
 function GR.Rows()
     if rows then return rows end
     rows = {}
-    for _, row in ipairs(GR.SITUATIONS) do
+    for _, row in ipairs(SITUATIONS) do
         if row.forms then
             for i = 1, GetNumShapeshiftForms() do
                 local _, name = GetShapeshiftFormInfo(i)
@@ -153,7 +153,7 @@ local function Sweep()
     local owned = { other = true }
     for _, kind in ipairs(GR.TYPES) do owned[kind] = true end
     for key in pairs(db.target) do if not owned[key] then db.target[key] = nil end end
-    for _, row in ipairs(GR.SITUATIONS) do if row.key then owned[row.key] = true end end
+    for _, row in ipairs(SITUATIONS) do if row.key then owned[row.key] = true end end
     for _, row in ipairs(GR.Rows()) do owned[row.key] = true end
     local unknown = GetNumShapeshiftForms() == 0
     for key in pairs(db.when) do

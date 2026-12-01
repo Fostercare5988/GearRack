@@ -59,6 +59,17 @@ function GR.Paint(ring, size, color)
     if color then ring:SetBackdropBorderColor(color[1], color[2], color[3], 1) else ring:SetBackdropBorderColor(0, 0, 0, 0) end
 end
 
+-- A glow while the pointer is on `b` (over `around`, else all of it): the action
+-- button's square on an item or icon, the quest log's band on a list row. A
+-- HIGHLIGHT texture, as OctoWoW's own 1.12 code makes them.
+GR.SQUARE, GR.BAND = "Interface\\Buttons\\ButtonHilight-Square", "Interface\\QuestFrame\\UI-QuestTitleHighlight"
+function GR.Glow(b, file, around)
+    local glow = b:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetTexture(file)
+    glow:SetBlendMode("ADD")
+    glow:SetAllPoints(around or b)
+end
+
 -- A cooldown on `b`, restarted only when its timing changes.
 function GR.Timing(b, start, duration, enable)
     if start > 0 and duration > 0 and enable > 0 then
@@ -128,9 +139,10 @@ local function OnClick()
     elseif trinket and arg1 == "RightButton" then GR.ToggleTrinkets(this.slot)
     elseif trinket and IsAltKeyDown() then GR.QueueToggle(this.slot)
     elseif arg1 == "RightButton" then return
-    -- A poison or stone in hand: apply it to this slot. Not SpellTargetItem: it takes
-    -- the first match (### SpellTargetItem), the main hand for twin daggers.
-    elseif SpellIsTargeting() then PickupInventoryItem(this.slot)
+    -- A poison or stone in hand: apply it to this slot; the repair hammer: repair
+    -- it (the character window's click, PaperDollFrame.lua:659). Not SpellTargetItem:
+    -- it takes the first match (### SpellTargetItem), the main hand for twin daggers.
+    elseif SpellIsTargeting() or InRepairMode() then PickupInventoryItem(this.slot)
     elseif IsShiftKeyDown() then
         if ChatFrameEditBox:IsVisible() then ChatFrameEditBox:Insert(GetInventoryItemLink("player", this.slot)) end
     else
@@ -257,7 +269,7 @@ function GR.Layout()
     GearList()
     Layout(gear)
     Layout(trinket)
-    if GR.Poisons then GR.Poisons() end
+    GR.Poisons()
 end
 
 -- K9: a slot goes to the end of the gear bar, or off it. The list is made
@@ -318,8 +330,7 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("BAG_UPDATE_COOLDOWN")
 events:RegisterEvent("UPDATE_BINDINGS")
-events:RegisterEvent("EQUIPMENT_SETS_CHANGED")
-events:RegisterEvent("EQUIPMENT_SWAP_FINISHED")
+events:RegisterEvent("EQUIPMENT_SETS_CHANGED") -- a swap's slots fire PLAYER_EQUIPMENT_CHANGED
 events:SetScript("OnEvent", function()
     if event == "PLAYER_EQUIPMENT_CHANGED" then
         GR.Redraw(arg1)
