@@ -36,6 +36,7 @@ local function Carried(id, s)
 end
 
 -- Whether the worn trinket keeps its slot for now (pause, swap delay, its buff).
+local aura = {} -- filled at each read (### C_UnitAuras.GetAuraDataBySpellName)
 local function Keeps(id, start, duration)
     local stats = db.trinkets[id]
     if stats and stats.pause then return true end
@@ -46,7 +47,7 @@ local function Keeps(id, start, duration)
     end
     if used and used < 1 then Later(start + 1); return true end -- the buff is not on yet
     local spell = C_Item.GetItemSpell(id)
-    if spell and C_UnitAuras.GetAuraDataBySpellName("player", spell, "HELPFUL") then buffHold = true; return true end
+    if spell and C_UnitAuras.GetAuraDataBySpellName("player", spell, "HELPFUL", aura) then buffHold = true; return true end
 end
 
 local function Decide(s)

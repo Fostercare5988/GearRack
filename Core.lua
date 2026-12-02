@@ -69,11 +69,17 @@ local want, tries = {}, {}
 GR.want = want
 local pending, single, phase, goes, told -- the set, a target's?, the stage, its goes, the combat line said
 
+-- What ends a wait is heard only while something waits: at rest, combat's end
+-- and a swap's end wake nothing.
 local events = CreateFrame("Frame")
-local WAITING = { "ITEM_LOCK_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "BAG_UPDATE_DELAYED" }
+local WAITING = { "ITEM_LOCK_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED",
+    "EQUIPMENT_SWAP_FINISHED", "PLAYER_EQUIPMENT_CHANGED" }
 local CAST_END = { "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP" } -- ### UNIT_SPELLCAST_* events
+local listening
 local function Listen()
-    local on = pending or next(want)
+    local on = (pending or next(want)) and true or false
+    if on == listening then return end
+    listening = on
     for _, e in ipairs(WAITING) do
         if on then events:RegisterEvent(e) else events:UnregisterEvent(e) end
     end
@@ -283,10 +289,7 @@ function GR.Choose(slot, guid, auto)
     Listen()
 end
 
-events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:RegisterEvent("EQUIPMENT_SWAP_PENDING")
-events:RegisterEvent("EQUIPMENT_SWAP_FINISHED")
+events:RegisterEvent("EQUIPMENT_SWAP_PENDING") -- a set another hand started
 events:RegisterEvent("EQUIPMENT_SETS_CHANGED")
 events:SetScript("OnEvent", function()
     if event == "PLAYER_EQUIPMENT_CHANGED" then
