@@ -6,7 +6,8 @@ local _, GR = ...
 local db = GearRackDB
 
 local function Instance() local _, kind = GetInstanceInfo(); return kind end
-local function Aura(name) return C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL") ~= nil end
+local aura = {} -- filled at each read (### C_UnitAuras.GetAuraDataBySpellName)
+local function Aura(name) return C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL", aura) ~= nil end
 local function Class() local _, class = UnitClass("player"); return class end
 local under -- MIRROR_TIMER_START / _STOP "BREATH" (MirrorTimer.lua:74)
 local PLACE = { "ZONE_CHANGED_NEW_AREA" }
