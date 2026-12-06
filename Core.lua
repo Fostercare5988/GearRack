@@ -1,5 +1,5 @@
 -- GearRack: gear sets in ClassicAPI's set store, sets that put themselves on,
--- and two bars of the gear you wear. Doc headings are ClassicAPI's docs/API.md;
+-- and two bars of the gear you wear. Doc headings are ClassicAPI's docs/api;
 -- "FrameXML" is the client's own code.
 if not CLASSIC_API_VERSION then error("GearRack needs ClassicAPI.", 0) end
 
