@@ -57,7 +57,7 @@ local function FillItems(s)
             and (s ~= 17 or equipLoc ~= "INVTYPE_WEAPON" or CanDualWield()) then
             n = n + 1
             local e = Entry(n)
-            e.guid, e.off, e.set, e.worn = guid, nil, nil, nil
+            e.guid, e.off, e.set, e.worn, e.at = guid, nil, nil, nil, at
             e.name = string.match(link, "%[(.-)%]") or ""
             e.quality = C_Item.GetItemQuality(guid) or 1
             e.icon = C_Item.GetItemIcon(guid)
@@ -91,11 +91,24 @@ local function FillSets()
     return n
 end
 
+-- An entry for a waiting enchant (Bars.lua GR.Fit): an item by its GUID; Take off
+-- is dimmed, since a click there would put it on the worn item; a set is left alone.
+local function Fits(e)
+    if not GR.enchanting or e.set then return nil end
+    return e.guid ~= nil and C_Item.DoesItemMatchTargetEnchantingSpell(e.guid) or false
+end
+
 -- The menu's buttons: an item's icon, or a set's icon and name.
 local pool = {}
 local function Click()
     local e = this.entry
-    if e.set then GR.UseSet(e.set)
+    if GR.enchanting and not e.set then
+        -- The enchant goes on this copy (bag or worn), as a click on the item would
+        -- put it; the client answers a wrong one. Take off does nothing meanwhile.
+        local where = e.guid and GR.Location(e.at)
+        if where and where.bagID then C_Container.PickupContainerItem(where.bagID, where.slotIndex)
+        elseif where then PickupInventoryItem(where.equipmentSlotIndex) end
+    elseif e.set then GR.UseSet(e.set)
     elseif e.off then GR.TakeOff(slot)
     elseif drawer then GR.Choose(arg1 == "RightButton" and 14 or 13, e.guid) -- K21: left upper, right lower
     else GR.Choose(arg1 == "RightButton" and GR.OTHER[slot] or slot, e.guid) end
@@ -161,6 +174,7 @@ local function Show(n)
         b.label:SetText(sets and e.name or "")
         GR.Timing(b, e.start or 0, e.duration or 0, e.enable)
         GR.DrawPoison(b, e.guid)
+        GR.Fit(b, Fits(e))
         local line, at = math.floor((i - 1) / per), (i - 1) % per
         local x, y = PAD + at * STEP, PAD + line * STEP
         if sideways then x, y = PAD + line * STEP, PAD + at * STEP end
@@ -212,12 +226,21 @@ function GR.CloseMenu()
     for _, b in ipairs(pool) do GR.DrawPoison(b) end -- a hidden poison time stops counting
 end
 
--- Closed when the pointer is on neither the owner nor the menu: one check
--- a tenth of a second after each leave (### region:IsMouseOver).
-local function Check()
-    if menu:IsShown() and not (owner and owner:IsMouseOver()) and not menu:IsMouseOver() then GR.CloseMenu() end
+-- The open menu when an enchant starts, changes or ends waiting (Bars.lua).
+function GR.FitMenu()
+    if not menu:IsShown() then return end
+    for _, b in ipairs(pool) do
+        if b:IsShown() then GR.Fit(b, Fits(b.entry)) end
+    end
 end
-function GR.MenuLeave() C_Timer.After(0.1, Check) end
+
+-- Closed when the pointer is on neither the owner nor the menu: one check
+-- a tenth of a second after each leave (### region:IsMouseOver), passed as a
+-- container made once (### C_FunctionContainers.CreateCallback): no garbage a leave.
+local check = C_FunctionContainers.CreateCallback(function()
+    if menu:IsShown() and not (owner and owner:IsMouseOver()) and not menu:IsMouseOver() then GR.CloseMenu() end
+end)
+function GR.MenuLeave() C_Timer.After(0.1, check) end
 menu:SetScript("OnLeave", GR.MenuLeave)
 
 -- GAP: no DLL takes an item off without the cursor; C_Item.UnequipItem(slot) into a

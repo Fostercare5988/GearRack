@@ -310,7 +310,8 @@ box:SetScript("OnTextChanged", function() if window:IsShown() then Draw() end en
 
 -- Redrawn once per frame of changes, only while it shows.
 local due
-local function Due() due = nil; if window:IsShown() then Draw() end end
+-- Made once: passed again it makes nothing (### C_FunctionContainers.CreateCallback).
+local Due = C_FunctionContainers.CreateCallback(function() due = nil; if window:IsShown() then Draw() end end)
 window:SetScript("OnEvent", function()
     if event == "PLAYER_ENTERING_WORLD" then
         this:UnregisterEvent(event)

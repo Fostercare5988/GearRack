@@ -86,8 +86,9 @@ local function Run()
     if nextAt then timer = C_Timer.NewTimer(nextAt - GetTime(), Run) end
 end
 local due
-local function Due() due = nil; Run() end
-function GR.QueueAsk() if not due then due = true; C_Timer.After(0, Due) end end
+-- Made once: passed again it makes nothing (### C_FunctionContainers.CreateCallback).
+local soon = C_FunctionContainers.CreateCallback(function() due = nil; Run() end)
+function GR.QueueAsk() if not due then due = true; C_Timer.After(0, soon) end end
 
 -- The events, only while a queue is on.
 local WAKE = { "BAG_UPDATE_COOLDOWN", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED",

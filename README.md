@@ -59,6 +59,10 @@ the gear you wear. For World of Warcraft 1.12.1 with ClassicAPI.
   Crippling purple, Mind-numbing blue, Deadly green, Corrosive orange, Wound
   red, Agitating pink. The weapons in the menus show theirs too. To apply a poison, use it from your
   bags or an action bar, then click the weapon on the gear bar.
+- **Enchants, oils and stones.** While one waits for you to pick an item, the
+  items it fits light up gold and the rest go grey: on the bars, in the menus
+  and on the character window. Click a lit weapon in a menu to put it on that
+  spare copy without wearing it.
 - **Menus on the character window.** Hover any slot for the same menu.
 - **Ready alert.** When a worn item you used is ready in 30 seconds, and when
   it is ready: a sound, a line on screen and in chat.
@@ -89,7 +93,9 @@ and named by their GUIDs (`C_Item.GetItemGUID`, `IsLocked`,
 `IsItemGUIDInInventory`, `GameTooltip:SetItemByGUID`), the menus list
 `GetInventoryItemsForSlot` and `C_PlayerInfo.CanUseItem`, and the bars count
 down with a native `Cooldown`; a poison's time counts down in a
-`C_DurationUtil` text binding. The trinket queue reads `GetItemCooldown` by
+`C_DurationUtil` text binding. A waiting enchant is
+`C_Spell.TargetSpellIsEnchanting` with `C_Item.DoesItemMatchTargetEnchantingSpell`
+at `UPDATE_SPELL_TARGET_ITEM_CONTEXT`. The trinket queue reads `GetItemCooldown` by
 item ID, `C_Item.GetItemSpell` with `C_UnitAuras.GetAuraDataBySpellName` for
 a trinket's own buff, and `C_Spell.CastingInfo` / `ChannelInfo`. Situations
 come from their own events (`PLAYER_MOUNT_DISPLAY_CHANGED`,

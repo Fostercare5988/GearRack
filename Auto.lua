@@ -100,8 +100,9 @@ local function Look()
     end
 end
 local lookDue
-local function LookDue() lookDue = nil; Look() end
-local function Ask() if not lookDue then lookDue = true; C_Timer.After(0, LookDue) end end
+-- A container made once: passed again it makes nothing (### C_FunctionContainers.CreateCallback).
+local lookLater = C_FunctionContainers.CreateCallback(function() lookDue = nil; Look() end)
+local function Ask() if not lookDue then lookDue = true; C_Timer.After(0, lookLater) end end
 
 -- The target's set, a fifth of a second after the last change (tabbing swaps
 -- once). Core puts on what can go on now and waits for a running swap, a lock or

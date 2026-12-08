@@ -83,6 +83,36 @@ function GR.Timing(b, start, duration, enable)
     end
 end
 
+-- While an enchant, oil or stone waits for an item (GR.enchanting, set at
+-- UPDATE_SPELL_TARGET_ITEM_CONTEXT): `fits` true lights an item with the action
+-- button's gold edge, false dims it (grey, its ring faint), nil leaves it as it is
+-- (### C_Spell.TargetSpellIsEnchanting, ### C_Item.DoesItemMatchTargetEnchantingSpell).
+-- The edge sits on the ring, over its border. `b` has an icon and a ring.
+local LIT = "Interface\\Buttons\\CheckButtonHilight"
+function GR.Fit(b, fits)
+    if b.fits == fits then return end
+    b.fits = fits
+    if fits and not b.lit then
+        b.lit = b.ring:CreateTexture(nil, "OVERLAY")
+        b.lit:SetTexture(LIT)
+        b.lit:SetBlendMode("ADD")
+        b.lit:SetAllPoints(b.icon)
+    end
+    if b.lit then b.lit:SetShown(fits) end
+    local out = fits == false
+    local grey = out and 0.3 or 1
+    b.icon:SetDesaturated(out and 1 or nil)
+    b.icon:SetVertexColor(grey, grey, grey)
+    b.ring:SetAlpha(out and 0.25 or 1)
+end
+-- A worn slot's fit; nil with no enchant waiting or nothing worn there.
+local wornAt = {}
+function GR.FitsWorn(slot)
+    if not GR.enchanting or not GetInventoryItemTexture("player", slot) then return nil end
+    wornAt.equipmentSlotIndex = slot
+    return C_Item.DoesItemMatchTargetEnchantingSpell(wornAt) and true or false
+end
+
 -- The tooltip beside the button, filled again each second only while it counts
 -- a cooldown (GameTooltip:SetInventoryItem returns hasItem, hasCooldown:
 -- PaperDollFrame.lua:733), and only while the pointer stays.
@@ -191,6 +221,7 @@ local function Draw(b)
     local queue = db.queue[slot] and GR.QueueState(slot)
     if queue and queue ~= "off" then b.queue:SetDesaturated(queue == "hold"); b.queue:Show() else b.queue:Hide() end
     GR.Timing(b, GetInventoryItemCooldown("player", slot))
+    GR.Fit(b, GR.FitsWorn(slot))
 end
 
 function GR.Redraw(slot)
@@ -316,7 +347,10 @@ local function SetsIcon()
     if whole then setsButton.label:SetTextColor(1, 1, 1) else setsButton.label:SetTextColor(0.6, 0.6, 0.6) end
     setsButton.wornSet = name
 end
-function GR.SetsChanged() if not setsDue then setsDue = true; C_Timer.After(0, SetsIcon) end end
+-- A container made once: passed again it makes nothing, where a Lua function makes
+-- a container each time (### C_FunctionContainers.CreateCallback).
+local setsLater = C_FunctionContainers.CreateCallback(SetsIcon)
+function GR.SetsChanged() if not setsDue then setsDue = true; C_Timer.After(0, setsLater) end end
 
 local function Keys()
     for _, b in ipairs(trinket.list) do
@@ -331,9 +365,22 @@ events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("BAG_UPDATE_COOLDOWN")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("EQUIPMENT_SETS_CHANGED") -- a swap's slots fire PLAYER_EQUIPMENT_CHANGED
+-- An enchant starts, changes or ends waiting for an item (### ENCHANT_SPELL_SELECTED /
+-- UPDATE_SPELL_TARGET_ITEM_CONTEXT events): the bars, the open menu and the
+-- character window show what it fits. It fires only around spells that wait for a target.
+events:RegisterEvent("UPDATE_SPELL_TARGET_ITEM_CONTEXT")
 events:SetScript("OnEvent", function()
-    if event == "PLAYER_EQUIPMENT_CHANGED" then
+    if event == "UPDATE_SPELL_TARGET_ITEM_CONTEXT" then
+        GR.enchanting = C_Spell.TargetSpellIsEnchanting()
+        for _, b in ipairs(GR.buttons) do
+            if b.slot then GR.Fit(b, GR.FitsWorn(b.slot)) end
+        end
+        GR.FitMenu()
+        GR.FitSheet()
+        return
+    elseif event == "PLAYER_EQUIPMENT_CHANGED" then
         GR.Redraw(arg1)
+        if GR.enchanting then GR.FitSheet() end
     elseif event == "BAG_UPDATE_COOLDOWN" then
         for _, b in ipairs(GR.buttons) do
             if b.slot then GR.Timing(b, GetInventoryItemCooldown("player", b.slot)) end

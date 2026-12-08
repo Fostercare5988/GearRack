@@ -26,3 +26,26 @@ for slot, name in ipairs(GR.SLOT_NAMES) do
         GR.Print((_G[string.upper(name)] or name) .. (on and " is on the gear bar." or " is off the gear bar."))
     end)
 end
+
+-- The character window for a waiting enchant (Bars.lua GR.Fit, GR.FitsWorn): a slot
+-- it fits gets the gold edge, one it does not a dark cover. Textures of their own,
+-- since the game rewrites these icons' colours (PaperDollFrame.lua:672); made on
+-- first need, drawn while the window shows and when it opens.
+local function Look(b, fits)
+    if fits ~= nil and not b.grLit then
+        b.grLit = b:CreateTexture(nil, "OVERLAY")
+        b.grLit:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+        b.grLit:SetBlendMode("ADD")
+        b.grLit:SetAllPoints(b)
+        b.grDim = b:CreateTexture(nil, "OVERLAY")
+        b.grDim:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.grDim:SetVertexColor(0, 0, 0, 0.65)
+        b.grDim:SetAllPoints(b)
+    end
+    if b.grLit then b.grLit:SetShown(fits == true); b.grDim:SetShown(fits == false) end
+end
+function GR.FitSheet()
+    if not PaperDollFrame:IsVisible() then return end
+    for slot, name in ipairs(GR.SLOT_NAMES) do Look(_G["Character" .. name], GR.FitsWorn(slot)) end
+end
+PaperDollFrame:HookScript("OnShow", GR.FitSheet)

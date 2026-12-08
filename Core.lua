@@ -272,6 +272,8 @@ local function Wake()
     Go()
     TryAll()
 end
+-- Made once: passed again it makes nothing (### C_FunctionContainers.CreateCallback).
+local wakeLater = C_FunctionContainers.CreateCallback(Wake)
 
 -- A choice by hand (`auto` nil) while a situation holds is kept for its end (K14).
 -- The same choice again, while it waits, cancels it.
@@ -304,7 +306,7 @@ events:SetScript("OnEvent", function()
         end
         Listen()
     elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
-        C_Timer.After(0, Wake) -- a frame on: the docs do not say CastingInfo is clear during the event
+        C_Timer.After(0, wakeLater) -- a frame on: the docs do not say CastingInfo is clear during the event
     elseif not calling then -- combat or death over, a lock changed, a set swap ended
         Wake()
     end
