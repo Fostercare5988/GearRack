@@ -129,7 +129,12 @@ local calling
 
 -- K22: the set's ammo, which ClassicAPI's sets do not hold (slots 1-19), by item ID.
 -- UNVERIFIED: that EquipItemByName without dstSlot (the cursor path) equips ammo.
-function GR.AmmoID() return tonumber(string.match(GetInventoryItemLink("player", 0) or "", "item:(%d+)")) end
+-- The worn ammo's ID: ### C_Item.GetItemInfoInstant reads it from the link
+-- (### GetInventoryItemID names slots from 1).
+function GR.AmmoID()
+    local link = GetInventoryItemLink("player", 0)
+    return link and (C_Item.GetItemInfoInstant(link))
+end
 local function Ammo(id)
     local ammo = db.ammo[C_EquipmentSet.GetEquipmentSetInfo(id)]
     if ammo and ammo > 0 and GR.AmmoID() ~= ammo and C_Item.GetItemCount(ammo) > 0 then C_Item.EquipItemByName(ammo) end
@@ -293,13 +298,13 @@ end
 
 events:RegisterEvent("EQUIPMENT_SWAP_PENDING") -- a set another hand started
 events:RegisterEvent("EQUIPMENT_SETS_CHANGED")
-events:SetScript("OnEvent", function()
+events:SetScript("OnEvent", function(_, event, arg) -- arg: the slot, or the set
     if event == "PLAYER_EQUIPMENT_CHANGED" then
-        if want[arg1] and GR.Worn(arg1) == want[arg1] then want[arg1] = nil; Listen() end
+        if want[arg] and GR.Worn(arg) == want[arg] then want[arg] = nil; Listen() end
     elseif event == "EQUIPMENT_SETS_CHANGED" then
         stale = true
     elseif event == "EQUIPMENT_SWAP_PENDING" then
-        if ours[arg1] then ours[arg1] = nil else Others(arg1) end
+        if ours[arg] then ours[arg] = nil else Others(arg) end
     elseif event == "BAG_UPDATE_DELAYED" then
         for slot, guid in pairs(want) do
             if not C_Item.IsItemGUIDInInventory(guid) then want[slot] = nil; GR.Redraw(slot) end

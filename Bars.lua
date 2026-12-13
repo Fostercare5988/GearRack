@@ -22,17 +22,18 @@ GR.Countdown:SetBreakpoints({
     { threshold = 3600, format = "|cffffffff%dh|r", components = { { div = 3600, step = 1, rounding = Up } } },
 })
 
--- The slots' own names (GetInventorySlotInfo), by slot number.
+-- The slots' own names (GetInventorySlotInfo), by slot number, with each slot's
+-- empty picture and its label as the character window names it (HEADSLOT...).
 GR.SLOT_NAMES = { "HeadSlot", "NeckSlot", "ShoulderSlot", "ShirtSlot", "ChestSlot", "WaistSlot", "LegsSlot",
     "FeetSlot", "WristSlot", "HandsSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot",
     "BackSlot", "MainHandSlot", "SecondaryHandSlot", "RangedSlot", "TabardSlot" }
-local empty = {}
+local empty, labels = {}, {}
 for slot, name in ipairs(GR.SLOT_NAMES) do
     local _, texture = GetInventorySlotInfo(name)
-    empty[slot] = texture
+    empty[slot], labels[slot] = texture, _G[string.upper(name)] or name
 end
-empty[0] = select(2, GetInventorySlotInfo("AmmoSlot"))
-GR.EMPTY = empty
+empty[0], labels[0] = select(2, GetInventorySlotInfo("AmmoSlot")), AMMOSLOT
+GR.EMPTY, GR.SLOT_LABELS = empty, labels
 
 -- The rarity ring of GearRack 1.x (the user's "old school borders", 2026-12-01):
 -- the tooltip border in the item's rarity colour, 2 px out from the icon and over
@@ -123,7 +124,7 @@ local function Tip(b)
     GameTooltip:SetOwner(b, TIP[b.way or "UP"])
     if b.slot then
         local hasItem, hasCooldown = GameTooltip:SetInventoryItem("player", b.slot)
-        if not hasItem then GameTooltip:SetText(_G[string.upper(GR.SLOT_NAMES[b.slot])]) end
+        if not hasItem then GameTooltip:SetText(labels[b.slot]) end
         return hasCooldown
     end
     GameTooltip:SetText("Gear sets")
@@ -131,8 +132,10 @@ local function Tip(b)
     GameTooltip:AddLine("Click: the Gear sets window.", 1, 1, 1)
     GameTooltip:Show()
 end
+-- Stops when the pointer leaves or the cooldown line is gone.
 local function Refill()
-    if hovered and GameTooltip:IsOwned(hovered) then Tip(hovered) elseif refill then refill:Cancel(); refill = nil end
+    if hovered and GameTooltip:IsOwned(hovered) and Tip(hovered) then return end
+    if refill then refill:Cancel(); refill = nil end
 end
 local function Unhover()
     if hovered and GameTooltip:IsOwned(hovered) then GameTooltip:Hide() end
@@ -149,34 +152,35 @@ local function Way(b)
 end
 
 -- K21: the trinket bar opens the drawer, every carried trinket.
-local function OnEnter()
-    hovered = this
-    this.way = Way(this)
-    local counting = Tip(this)
+local function OnEnter(self)
+    hovered = self
+    self.way = Way(self)
+    local counting = Tip(self)
     if counting and not refill then refill = C_Timer.NewTicker(1, Refill) end
-    if not this.slot then GR.OpenSets(this, this.way)
-    else GR.OpenMenu(this, this.slot, this.way, this.bar.drawer) end
+    if not self.slot then GR.OpenSets(self, self.way)
+    else GR.OpenMenu(self, self.slot, self.way, self.bar.drawer) end
 end
 local function OnLeave()
     Unhover()
     GR.MenuLeave()
 end
 -- A trinket: right-click opens the Trinkets window, Alt-click turns its queue on or off.
-local function OnClick()
-    this:SetChecked(nil)
-    local trinket = this.slot == 13 or this.slot == 14
-    if not this.slot then GR.ToggleWindow()
-    elseif trinket and arg1 == "RightButton" then GR.ToggleTrinkets(this.slot)
-    elseif trinket and IsAltKeyDown() then GR.QueueToggle(this.slot)
-    elseif arg1 == "RightButton" then return
+local function OnClick(self, button)
+    self:SetChecked(nil)
+    local slot = self.slot
+    local trinket = slot == 13 or slot == 14
+    if not slot then GR.ToggleWindow()
+    elseif trinket and button == "RightButton" then GR.ToggleTrinkets(slot)
+    elseif trinket and IsAltKeyDown() then GR.QueueToggle(slot)
+    elseif button == "RightButton" then return
     -- A poison or stone in hand: apply it to this slot; the repair hammer: repair
     -- it (the character window's click, PaperDollFrame.lua:659). Not SpellTargetItem:
     -- it takes the first match (### SpellTargetItem), the main hand for twin daggers.
-    elseif SpellIsTargeting() or InRepairMode() then PickupInventoryItem(this.slot)
+    elseif SpellIsTargeting() or InRepairMode() then PickupInventoryItem(slot)
     elseif IsShiftKeyDown() then
-        if ChatFrameEditBox:IsVisible() then ChatFrameEditBox:Insert(GetInventoryItemLink("player", this.slot)) end
+        if ChatFrameEditBox:IsVisible() then ChatFrameEditBox:Insert(GetInventoryItemLink("player", slot)) end
     else
-        UseInventoryItem(this.slot)
+        UseInventoryItem(slot)
     end
 end
 
@@ -245,18 +249,18 @@ local setsButton = Button("GearRackSets", gear)
 -- Events: lit while Automatic sets or Sets by target is on; a click switches both.
 local eventsButton = Button("GearRackEvents", gear)
 eventsButton.icon:SetTexture("Interface\\Icons\\INV_Misc_PocketWatch_01")
-eventsButton:SetScript("OnEnter", function()
-    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+eventsButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText((db.auto or db.byTarget) and "Events: on" or "Events: off")
     GameTooltip:AddLine("Automatic sets and Sets by target.", 1, 1, 1)
     GameTooltip:AddLine("Click: on or off. Right-click: their settings.", 1, 1, 1)
     GameTooltip:Show()
 end)
 eventsButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-eventsButton:SetScript("OnClick", function()
-    this:SetChecked(nil)
-    if arg1 == "RightButton" then GR.OpenPage() else GearRack.ToggleEvents() end
-    if GameTooltip:IsOwned(this) then this:GetScript("OnEnter")() end
+eventsButton:SetScript("OnClick", function(self, button)
+    self:SetChecked(nil)
+    if button == "RightButton" then GR.OpenPage() else GearRack.ToggleEvents() end
+    if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
 end)
 function GR.DrawEvents()
     local on = db.auto or db.byTarget
@@ -283,9 +287,10 @@ local function Layout(bar)
 end
 
 -- The gear bar: db.slots in the order chosen, then the Sets and Events buttons.
+gear.list = {}
 local function GearList()
     for _, b in pairs(gear.bySlot) do b:Hide() end
-    gear.list = {}
+    table.wipe(gear.list)
     for _, slot in ipairs(db.slots) do
         local b = gear.bySlot[slot] or Button("GearRackGear" .. slot, gear, slot)
         gear.bySlot[slot] = b
@@ -369,7 +374,7 @@ events:RegisterEvent("EQUIPMENT_SETS_CHANGED") -- a swap's slots fire PLAYER_EQU
 -- UPDATE_SPELL_TARGET_ITEM_CONTEXT events): the bars, the open menu and the
 -- character window show what it fits. It fires only around spells that wait for a target.
 events:RegisterEvent("UPDATE_SPELL_TARGET_ITEM_CONTEXT")
-events:SetScript("OnEvent", function()
+events:SetScript("OnEvent", function(self, event, slot)
     if event == "UPDATE_SPELL_TARGET_ITEM_CONTEXT" then
         GR.enchanting = C_Spell.TargetSpellIsEnchanting()
         for _, b in ipairs(GR.buttons) do
@@ -379,7 +384,7 @@ events:SetScript("OnEvent", function()
         GR.FitSheet()
         return
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
-        GR.Redraw(arg1)
+        GR.Redraw(slot)
         if GR.enchanting then GR.FitSheet() end
     elseif event == "BAG_UPDATE_COOLDOWN" then
         for _, b in ipairs(GR.buttons) do
@@ -389,7 +394,8 @@ events:SetScript("OnEvent", function()
     elseif event == "UPDATE_BINDINGS" then
         Keys()
         return
-    elseif event == "PLAYER_ENTERING_WORLD" then
+    elseif event == "PLAYER_ENTERING_WORLD" then -- the first: later loading screens change nothing here
+        self:UnregisterEvent(event)
         GR.Layout()
         for _, b in ipairs(trinket.list) do Draw(b) end
         Keys()

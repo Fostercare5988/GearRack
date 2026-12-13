@@ -58,7 +58,7 @@ local function FillItems(s)
             n = n + 1
             local e = Entry(n)
             e.guid, e.off, e.set, e.worn, e.at = guid, nil, nil, nil, at
-            e.name = string.match(link, "%[(.-)%]") or ""
+            e.name = C_Item.GetItemName(guid) or ""
             e.quality = C_Item.GetItemQuality(guid) or 1
             e.icon = C_Item.GetItemIcon(guid)
             e.start, e.duration, e.enable = start, duration, enable
@@ -100,8 +100,8 @@ end
 
 -- The menu's buttons: an item's icon, or a set's icon and name.
 local pool = {}
-local function Click()
-    local e = this.entry
+local function Click(self, button)
+    local e = self.entry
     if GR.enchanting and not e.set then
         -- The enchant goes on this copy (bag or worn), as a click on the item would
         -- put it; the client answers a wrong one. Take off does nothing meanwhile.
@@ -110,19 +110,19 @@ local function Click()
         elseif where then PickupInventoryItem(where.equipmentSlotIndex) end
     elseif e.set then GR.UseSet(e.set)
     elseif e.off then GR.TakeOff(slot)
-    elseif drawer then GR.Choose(arg1 == "RightButton" and 14 or 13, e.guid) -- K21: left upper, right lower
-    else GR.Choose(arg1 == "RightButton" and GR.OTHER[slot] or slot, e.guid) end
+    elseif drawer then GR.Choose(button == "RightButton" and 14 or 13, e.guid) -- K21: left upper, right lower
+    else GR.Choose(button == "RightButton" and GR.OTHER[slot] or slot, e.guid) end
     GR.CloseMenu()
 end
-local function Enter()
-    local e = this.entry
-    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+local function Enter(self)
+    local e = self.entry
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if e.set then GameTooltip:SetEquipmentSet(e.name); GameTooltip:Show()
     elseif e.off then GameTooltip:SetText("Take off")
     else GameTooltip:SetItemByGUID(e.guid) end
 end
-local function Leave()
-    if GameTooltip:IsOwned(this) then GameTooltip:Hide() end
+local function Leave(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     GR.MenuLeave()
 end
 local function Pooled(i)

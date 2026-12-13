@@ -112,7 +112,7 @@ end
 local worn = {}
 local function Draw()
     for _, b in ipairs(GR.buttons) do
-        if b.slot == 16 or b.slot == 17 or b.slot == 18 then
+        if GR.WEAPON[b.slot] then
             worn.equipmentSlotIndex = b.slot
             GR.DrawPoison(b, worn)
         end
@@ -123,7 +123,7 @@ GR.Poisons = Draw
 local events = CreateFrame("Frame")
 events:RegisterEvent("WEAPON_ENCHANT_CHANGED")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-events:SetScript("OnEvent", function()
-    if event == "PLAYER_EQUIPMENT_CHANGED" and arg1 ~= 16 and arg1 ~= 17 and arg1 ~= 18 then return end
+events:SetScript("OnEvent", function(_, event, slot)
+    if event == "PLAYER_EQUIPMENT_CHANGED" and not GR.WEAPON[slot] then return end
     Draw()
 end)

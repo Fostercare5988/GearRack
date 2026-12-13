@@ -109,14 +109,19 @@ local function Ask() if not lookDue then lookDue = true; C_Timer.After(0, lookLa
 -- once). Core puts on what can go on now and waits for a running swap, a lock or
 -- a cast, three goes each (the MC play, 2026-11-22: one of two weapons changed);
 -- in combat it is done when the weapons are on, and a missing item is not waited for.
-local wait
+-- One wake, made once (### C_FunctionContainers.CreateCallback): a change while it
+-- waits moves the moment on, and the wake sleeps again until then.
+local targetAt, targetDue, targetLater
 local function Target()
-    wait = nil
-    if not UnitCanAttack("player", "target") or UnitIsDead("target") then return end
+    local left = targetAt - GetTime()
+    if left > 0 then C_Timer.After(left, targetLater); return end
+    targetDue = nil
+    if not db.byTarget or not UnitCanAttack("player", "target") or UnitIsDead("target") then return end
     local kind = UnitCreatureType("target")
     local id = isType[kind] and SetID(db.target[kind]) or SetID(db.target.other) -- a type left Off is "other"
     if id then GR.UseSet(id, true) end
 end
+targetLater = C_FunctionContainers.CreateCallback(Target)
 
 -- KP-64, at the first login: the rows' keys only; a form's while the character
 -- has it, or while the forms are not known yet.
@@ -187,21 +192,21 @@ function GearRack.ToggleEvents()
     GR.Print(on and "Events on: Automatic sets and Sets by target." or "Events off.")
 end
 
-events:SetScript("OnEvent", function()
+events:SetScript("OnEvent", function(_, event, arg, extra) -- arg: the unit or the mirror timer
     if event == "PLAYER_TARGET_CHANGED" then
-        if wait then wait:Cancel() end
-        wait = C_Timer.NewTimer(0.2, Target)
+        targetAt = GetTime() + 0.2
+        if not targetDue then targetDue = true; C_Timer.After(0.2, targetLater) end
         return
     elseif event == "PLAYER_ENTERING_WORLD" then
         if not swept then Sweep() end
         GR.AutoWatch()
         return
     elseif string.find(event, "^MIRROR_TIMER") then
-        if arg1 ~= "BREATH" then return end
+        if arg ~= "BREATH" then return end
         under = event == "MIRROR_TIMER_START"
-    elseif event == "UNIT_POWER_UPDATE" and arg2 ~= "MANA" then
+    elseif event == "UNIT_POWER_UPDATE" and extra ~= "MANA" then
         return
-    elseif event == "UNIT_AURA_DELTA" and not (arg2.isFullUpdate or arg2.addedAuraInstanceIDs or arg2.removedAuraInstanceIDs) then
+    elseif event == "UNIT_AURA_DELTA" and not (extra.isFullUpdate or extra.addedAuraInstanceIDs or extra.removedAuraInstanceIDs) then
         return -- a refresh or a new stack: no aura came or went (### UNIT_AURA_DELTA event)
     end
     Read(event)

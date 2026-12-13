@@ -15,12 +15,13 @@ local function Place(b)
 end
 
 -- While dragged only: the angle from the minimap's centre to the pointer.
-local function Drag()
+local function Drag(self)
     local x, y = GetCursorPosition()
     local scale, cx, cy = Minimap:GetEffectiveScale(), Minimap:GetCenter()
-    db.angles[this.key] = math.floor(math.deg(math.atan2(y / scale - cy, x / scale - cx)) + 0.5)
-    Place(this)
+    db.angles[self.key] = math.floor(math.deg(math.atan2(y / scale - cy, x / scale - cx)) + 0.5)
+    Place(self)
 end
+local function Stop(self) self:SetScript("OnUpdate", nil) end
 
 local function Make(name, key, angle, icon, title, open)
     local b = CreateFrame("Button", name, Minimap)
@@ -38,17 +39,17 @@ local function Make(name, key, angle, icon, title, open)
     border:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
-    b:SetScript("OnClick", function() if arg1 == "RightButton" then GR.OpenPage() else open() end end)
-    b:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(this, "ANCHOR_LEFT")
+    b:SetScript("OnClick", function(_, button) if button == "RightButton" then GR.OpenPage() else open() end end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(title)
         GameTooltip:AddLine("Click: open. Right-click: settings. Drag: move.", 1, 1, 1)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    b:SetScript("OnDragStart", function() GameTooltip:Hide(); this:SetScript("OnUpdate", Drag) end)
-    b:SetScript("OnDragStop", function() this:SetScript("OnUpdate", nil) end)
-    b:SetScript("OnHide", function() this:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnDragStart", function(self) GameTooltip:Hide(); self:SetScript("OnUpdate", Drag) end)
+    b:SetScript("OnDragStop", Stop)
+    b:SetScript("OnHide", Stop)
     Place(b)
     buttons[#buttons + 1] = b
 end

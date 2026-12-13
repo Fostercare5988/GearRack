@@ -8,8 +8,10 @@ local _, GR = ...
 local WAY = {}
 for slot = 1, 19 do WAY[slot] = slot >= 16 and slot <= 18 and "DOWN" or "RIGHT" end
 
+local sheet = {} -- the window's slot buttons, by slot
 for slot, name in ipairs(GR.SLOT_NAMES) do
     local b = _G["Character" .. name]
+    sheet[slot] = b
     -- The menu when the pointer comes onto the slot. A hook on the script, not on
     -- PaperDollItemSlotButton_OnEnter: the slot's OnUpdate calls that each frame
     -- while it owns the tooltip (PaperDollFrame.lua:750), and a slot with nothing
@@ -23,7 +25,7 @@ for slot, name in ipairs(GR.SLOT_NAMES) do
     b:SetScript("OnClick", function(...)
         if not IsAltKeyDown() then return stock(...) end
         local on = GR.ToggleSlot(slot)
-        GR.Print((_G[string.upper(name)] or name) .. (on and " is on the gear bar." or " is off the gear bar."))
+        GR.Print(GR.SLOT_LABELS[slot] .. (on and " is on the gear bar." or " is off the gear bar."))
     end)
 end
 
@@ -46,6 +48,6 @@ local function Look(b, fits)
 end
 function GR.FitSheet()
     if not PaperDollFrame:IsVisible() then return end
-    for slot, name in ipairs(GR.SLOT_NAMES) do Look(_G["Character" .. name], GR.FitsWorn(slot)) end
+    for slot, b in ipairs(sheet) do Look(b, GR.FitsWorn(slot)) end
 end
 PaperDollFrame:HookScript("OnShow", GR.FitSheet)

@@ -74,7 +74,7 @@ end
 local function SlotTip(b)
     GameTooltip:SetOwner(b, TIP[b.way])
     if not GameTooltip:SetInventoryItem("player", b.slot) then
-        GameTooltip:SetText(b.slot == 0 and "Ammo" or _G[string.upper(GR.SLOT_NAMES[b.slot])])
+        GameTooltip:SetText(GR.SLOT_LABELS[b.slot])
     end
     GameTooltip:AddLine(lit[b.slot] and "Saved in the set. Click to leave it out." or "Left out of the set. Click to save it.",
         1, 1, 1)
@@ -97,17 +97,17 @@ local function Slot(slot, way, x, y)
     b.out:SetSize(18, 18)
     b.out:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 1, -1)
     b.out:SetTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Up")
-    b:SetScript("OnClick", function()
-        lit[this.slot] = not lit[this.slot]
-        DrawSlot(this)
-        SlotTip(this)
+    b:SetScript("OnClick", function(self)
+        lit[self.slot] = not lit[self.slot]
+        DrawSlot(self)
+        SlotTip(self)
     end)
-    b:SetScript("OnEnter", function()
-        SlotTip(this)
-        if this.slot > 0 then GR.OpenMenu(this, this.slot, this.way) end
+    b:SetScript("OnEnter", function(self)
+        SlotTip(self)
+        if self.slot > 0 then GR.OpenMenu(self, self.slot, self.way) end
     end)
-    b:SetScript("OnLeave", function()
-        if GameTooltip:IsOwned(this) then GameTooltip:Hide() end
+    b:SetScript("OnLeave", function(self)
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         GR.MenuLeave()
     end)
     slots[#slots + 1] = b
@@ -124,8 +124,8 @@ box:SetSize(200, 20)
 box:SetPoint("TOPLEFT", window, "TOPLEFT", 16, -32 - 9 * STEP - 8)
 box:SetAutoFocus(false)
 box:SetMaxLetters(31) -- ### C_EquipmentSet.CreateEquipmentSet: shorter than 32
-box:SetScript("OnEscapePressed", function() this:ClearFocus() end)
-box:SetScript("OnEnterPressed", function() this:ClearFocus() end)
+box:SetScript("OnEscapePressed", box.ClearFocus)
+box:SetScript("OnEnterPressed", box.ClearFocus)
 
 local iconButton = CreateFrame("Button", nil, window)
 iconButton:SetSize(26, 26)
@@ -133,8 +133,8 @@ iconButton:SetPoint("LEFT", box, "RIGHT", 10, 0)
 iconButton.texture = iconButton:CreateTexture(nil, "ARTWORK")
 iconButton.texture:SetAllPoints(iconButton)
 GR.Glow(iconButton, GR.SQUARE)
-iconButton:SetScript("OnEnter", function()
-    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+iconButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("The set's icon")
     GameTooltip:AddLine("Click to pick another. It is kept when you press Save.", 1, 1, 1)
     GameTooltip:Show()
@@ -197,8 +197,8 @@ local function WindowButton(text, x, onClick, tip)
     b:SetPoint("TOPLEFT", window, "TOPLEFT", x, -32 - 9 * STEP - 40)
     b:SetText(text)
     b:SetScript("OnClick", onClick)
-    b:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(this, "ANCHOR_BOTTOM")
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(tip)
         GameTooltip:Show()
     end)
@@ -229,9 +229,9 @@ hide:SetPoint("TOPLEFT", window, "TOPLEFT", 10, -32 - 9 * STEP - 66)
 hide.label = hide:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 hide.label:SetPoint("LEFT", hide, "RIGHT", 2, 0)
 hide.label:SetText("Hide from the Sets menu (hold Alt to see it)")
-hide:SetScript("OnClick", function()
+hide:SetScript("OnClick", function(self)
     local name = C_EquipmentSet.GetEquipmentSetInfo(Named() or 0)
-    if name then db.hidden[name] = this:GetChecked() and true or nil end
+    if name then db.hidden[name] = self:GetChecked() and true or nil end
     Draw()
 end)
 local hint = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -262,11 +262,11 @@ for i = 1, VISIBLE do
     GR.Glow(r, GR.BAND)
     r:RegisterForDrag("LeftButton")
     -- A click puts the set on and shows it, as 1.x's set list did.
-    r:SetScript("OnClick", function() Choose(this.id); GR.UseSet(this.id) end)
-    r:SetScript("OnDragStart", function() C_EquipmentSet.PickupEquipmentSet(this.id) end)
-    r:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(this, "ANCHOR_TOP")
-        GameTooltip:SetEquipmentSet(this.setName)
+    r:SetScript("OnClick", function(self) Choose(self.id); GR.UseSet(self.id) end)
+    r:SetScript("OnDragStart", function(self) C_EquipmentSet.PickupEquipmentSet(self.id) end)
+    r:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetEquipmentSet(self.setName)
         GameTooltip:AddLine("Click to put it on. Drag it onto an action bar.", 1, 1, 1)
         GameTooltip:Show()
     end)
@@ -274,8 +274,8 @@ for i = 1, VISIBLE do
     rows[i] = r
 end
 window:EnableMouseWheel(true)
-window:SetScript("OnMouseWheel", function()
-    offset = math.max(0, math.min(offset - arg1, #GR.Sets() - VISIBLE))
+window:SetScript("OnMouseWheel", function(_, delta)
+    offset = math.max(0, math.min(offset - delta, #GR.Sets() - VISIBLE))
     Draw()
 end)
 
@@ -312,9 +312,9 @@ box:SetScript("OnTextChanged", function() if window:IsShown() then Draw() end en
 local due
 -- Made once: passed again it makes nothing (### C_FunctionContainers.CreateCallback).
 local Due = C_FunctionContainers.CreateCallback(function() due = nil; if window:IsShown() then Draw() end end)
-window:SetScript("OnEvent", function()
+window:SetScript("OnEvent", function(self, event)
     if event == "PLAYER_ENTERING_WORLD" then
-        this:UnregisterEvent(event)
+        self:UnregisterEvent(event)
         if C_EquipmentSet.GetNumEquipmentSets() == 0 then return end -- not read yet, or none: keep all
         for name in pairs(db.ammo) do
             if not C_EquipmentSet.GetEquipmentSetID(name) then db.ammo[name] = nil end
@@ -325,15 +325,15 @@ window:SetScript("OnEvent", function()
         if db.current and not C_EquipmentSet.GetEquipmentSetID(db.current) then db.current = nil end
     elseif not due then due = true; C_Timer.After(0, Due) end
 end)
-window:SetScript("OnShow", function()
-    this:RegisterEvent("EQUIPMENT_SETS_CHANGED")
-    this:RegisterEvent("PLAYER_EQUIPMENT_CHANGED") -- also each slot a set swap changes
+window:SetScript("OnShow", function(self)
+    self:RegisterEvent("EQUIPMENT_SETS_CHANGED")
+    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED") -- also each slot a set swap changes
     -- At opening, the set the Sets button names; else the one shown last.
     Choose(GR.CurrentSet() or chosen)
     GR.AutoWatch() -- nothing changes by itself while the window shows (K14)
 end)
-window:SetScript("OnHide", function()
-    this:UnregisterAllEvents()
+window:SetScript("OnHide", function(self)
+    self:UnregisterAllEvents()
     GR.AutoWatch()
 end)
 -- KP-64: the ammo, hide mark and `current` of a set that is gone, cleared once at login.
@@ -371,16 +371,16 @@ local function Cells()
         if name then cell:SetNormalTexture(GR.Icon(name)); cell:Show() else cell:Hide() end
     end
 end
-slider:SetScript("OnValueChanged", function() first = math.floor(this:GetValue() + 0.5); Cells() end)
-picker:SetScript("OnMouseWheel", function() slider:SetValue(slider:GetValue() - arg1) end)
+slider:SetScript("OnValueChanged", function(_, value) first = math.floor(value + 0.5); Cells() end)
+picker:SetScript("OnMouseWheel", function(_, delta) slider:SetValue(slider:GetValue() - delta) end)
 
 for i = 1, COLUMNS * LINES do
     local cell = CreateFrame("Button", nil, picker)
     cell:SetSize(CELL - 2, CELL - 2)
     cell:SetPoint("TOPLEFT", picker, "TOPLEFT", 6 + (i - 1) % COLUMNS * CELL, -6 - math.floor((i - 1) / COLUMNS) * CELL)
     GR.Glow(cell, GR.SQUARE)
-    cell:SetScript("OnClick", function()
-        icon = this.icon
+    cell:SetScript("OnClick", function(self)
+        icon = self.icon
         iconButton.texture:SetTexture(GR.Icon(icon))
         picker:Hide()
     end)

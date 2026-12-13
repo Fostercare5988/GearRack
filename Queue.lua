@@ -16,7 +16,6 @@ local hold = {} -- slot -> true while the worn trinket keeps the queue waiting
 local events = CreateFrame("Frame")
 local timer, nextAt, buffHold
 
-local function WornID(s) return tonumber(string.match(GetInventoryItemLink("player", s) or "", "item:(%d+)")) end
 local function Near(start, duration) return start == 0 or start + duration - GetTime() <= 30 end
 local function Later(at) if at > GetTime() and (not nextAt or at < nextAt) then nextAt = at end end
 
@@ -26,9 +25,9 @@ local found = {}
 local function Carried(id, s)
     table.wipe(found)
     GetInventoryItemsForSlot(s, found)
-    for at, link in pairs(found) do
+    for at in pairs(found) do
         local where = GR.Location(at)
-        if where and where.bagID and tonumber(string.match(link, "item:(%d+)")) == id then
+        if where and where.bagID and C_Item.GetItemID(where) == id then
             local guid = C_Item.GetItemGUID(where)
             if guid and GR.want[27 - s] ~= guid then return guid end
         end
@@ -54,7 +53,7 @@ local function Decide(s)
     hold[s] = nil
     local q = db.queue[s]
     if not q.on or GR.want[s] or db.before then return end -- a choice waits, or a situation's set is worn
-    local id = WornID(s)
+    local id = GetInventoryItemID("player", s)
     local start, duration, enable = GetInventoryItemCooldown("player", s)
     if id and Keeps(id, start, duration) then hold[s] = true; return end
     local ready = id and Near(start, duration)
@@ -106,9 +105,9 @@ local function Watch()
     GR.Redraw(13)
     GR.Redraw(14)
 end
-events:SetScript("OnEvent", function()
-    if event == "PLAYER_EQUIPMENT_CHANGED" and arg1 ~= 13 and arg1 ~= 14 then return end
-    if event == "UNIT_AURA_DELTA" and not arg2.isFullUpdate and not arg2.removedAuraInstanceIDs then return end
+events:SetScript("OnEvent", function(_, event, arg, info) -- arg: the slot or the unit
+    if event == "PLAYER_EQUIPMENT_CHANGED" and arg ~= 13 and arg ~= 14 then return end
+    if event == "UNIT_AURA_DELTA" and not info.isFullUpdate and not info.removedAuraInstanceIDs then return end
     GR.QueueAsk()
 end)
 
@@ -132,26 +131,33 @@ function GR.QueueOff(s)
 end
 -- A set worn by hand that holds a trinket slot does the same.
 function GR.QueueSet(id)
-    local ignored = {}
-    for _, slot in ipairs(C_EquipmentSet.GetIgnoredSlots(id) or {}) do ignored[slot] = true end
-    for s = 13, 14 do if not ignored[s] then GR.QueueOff(s) end end
+    local ignored = C_EquipmentSet.GetIgnoredSlots(id)
+    if not ignored then return end
+    local upper, lower = true, true
+    for _, slot in ipairs(ignored) do
+        if slot == 13 then upper = false elseif slot == 14 then lower = false end
+    end
+    if upper then GR.QueueOff(13) end
+    if lower then GR.QueueOff(14) end
 end
 
 -- The list: the worn and carried trinkets by item ID; new ones join at the end,
 -- below the stop line (0), so they are never worn until moved up (TrinketMenu).
+local have = {}
+local function Add(list, c) if c and not have[c] then have[c] = true; list[#list + 1] = c end end
 function GR.QueueFill(s)
-    local list, have = db.queue[s].list, {}
+    local list = db.queue[s].list
+    table.wipe(have)
     for _, c in ipairs(list) do have[c] = true end
-    local function Add(c) if c and not have[c] then have[c] = true; list[#list + 1] = c end end
-    Add(WornID(s))
-    Add(WornID(27 - s))
+    Add(list, GetInventoryItemID("player", s))
+    Add(list, GetInventoryItemID("player", 27 - s))
     table.wipe(found)
     GetInventoryItemsForSlot(s, found)
-    for _, link in pairs(found) do Add(tonumber(string.match(link, "item:(%d+)"))) end
-    Add(0)
+    for _, link in pairs(found) do Add(list, (C_Item.GetItemInfoInstant(link))) end
+    Add(list, 0)
     return list
 end
 
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_ENTERING_WORLD")
-login:SetScript("OnEvent", function() this:UnregisterAllEvents(); Watch() end)
+login:SetScript("OnEvent", function(self) self:UnregisterAllEvents(); Watch() end)

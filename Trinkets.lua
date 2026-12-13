@@ -41,8 +41,8 @@ local function Check(text, x, y, onClick, tip)
     c.label:SetPoint("LEFT", c, "RIGHT", 2, 0)
     c.label:SetText(text)
     c:SetScript("OnClick", onClick)
-    c:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+    c:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(text)
         GameTooltip:AddLine(tip, 1, 1, 1, 1)
         GameTooltip:Show()
@@ -53,7 +53,7 @@ end
 
 local upper = Button("Upper", 10, -30, 84, function() GR.OpenTrinkets(13) end)
 local lower = Button("Lower", 98, -30, 84, function() GR.OpenTrinkets(14) end)
-local auto = Check("Swap automatically", 8, -56, function() GR.QueueSwitch(slot, this:GetChecked()) end,
+local auto = Check("Swap automatically", 8, -56, function(self) GR.QueueSwitch(slot, self:GetChecked()) end,
     "Wear the first ready trinket above the stop line. Choosing a trinket or a set by hand turns it off; "
     .. "Alt-click the trinket on the trinket bar to turn it on again.")
 
@@ -88,22 +88,22 @@ for i = 1, VISIBLE do
     r.mark:SetTexture(FLAT)
     r.mark:SetVertexColor(1, 0.82, 0, 0.2)
     GR.Glow(r, GR.BAND)
-    r:SetScript("OnClick", function()
-        picked = picked ~= this.index and this.index or nil
+    r:SetScript("OnClick", function(self)
+        picked = picked ~= self.index and self.index or nil
         Draw()
     end)
-    r:SetScript("OnEnter", function()
-        if this.id == 0 then return end
-        GameTooltip:SetOwner(this, "ANCHOR_LEFT")
-        GameTooltip:SetHyperlink("item:" .. this.id)
+    r:SetScript("OnEnter", function(self)
+        if self.id == 0 then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetItemByID(self.id)
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     rows[i] = r
 end
 window:EnableMouseWheel(true)
-window:SetScript("OnMouseWheel", function()
-    offset = math.max(0, math.min(offset - arg1, #list() - VISIBLE))
+window:SetScript("OnMouseWheel", function(_, delta)
+    offset = math.max(0, math.min(offset - delta, #list() - VISIBLE))
     Draw()
 end)
 
@@ -128,12 +128,12 @@ local remove = Button("Remove", 186, y, 84, function()
     Draw()
 end)
 
-local priority = Check("High priority", 8, y - 28, function()
-    Stats(true).priority = this:GetChecked() and true or nil
+local priority = Check("High priority", 8, y - 28, function(self)
+    Stats(true).priority = self:GetChecked() and true or nil
     Tidy(); GR.QueueAsk(); Draw()
 end, "Put it on even when the worn trinket is ready to use.")
-local pause = Check("Pause the queue while worn", 8, y - 50, function()
-    Stats(true).pause = this:GetChecked() and true or nil
+local pause = Check("Pause the queue while worn", 8, y - 50, function(self)
+    Stats(true).pause = self:GetChecked() and true or nil
     Tidy(); GR.QueueAsk(); Draw()
 end, "While this trinket is worn, nothing replaces it (a mount trinket, say).")
 
@@ -149,21 +149,22 @@ delay:SetMaxLetters(3)
 local delayHint = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 delayHint:SetPoint("LEFT", delay, "RIGHT", 6, 0)
 delayHint:SetText("seconds kept on after a use")
-local function SetDelay()
-    this:ClearFocus()
+local function SetDelay(self)
+    self:ClearFocus()
     local stats = Stats(true)
     if not stats then return end
-    local n = tonumber(this:GetText() or "")
+    local n = tonumber(self:GetText() or "")
     stats.delay = n and n > 0 and n or nil
     Tidy(); GR.QueueAsk(); Draw()
 end
 delay:SetScript("OnEnterPressed", SetDelay)
 delay:SetScript("OnEditFocusLost", SetDelay)
-delay:SetScript("OnEscapePressed", function() this:ClearFocus() end)
+delay:SetScript("OnEscapePressed", delay.ClearFocus)
 
+local MOVES, PICKED, out = { up, down }, { remove, priority, pause }, {}
 local function Marks(stats)
     if not stats then return "" end
-    local out = {}
+    table.wipe(out)
     if stats.priority then out[#out + 1] = "High" end
     if stats.pause then out[#out + 1] = "Pause" end
     if stats.delay then out[#out + 1] = stats.delay .. " s" end
@@ -196,8 +197,8 @@ Draw = function()
     auto:SetChecked(db.queue[slot].on)
     local stats, id = Stats()
     local trinket = id ~= nil
-    for _, b in ipairs({ up, down }) do if picked then b:Enable() else b:Disable() end end
-    for _, c in ipairs({ remove, priority, pause }) do if trinket then c:Enable() else c:Disable() end end
+    for _, b in ipairs(MOVES) do if picked then b:Enable() else b:Disable() end end
+    for _, c in ipairs(PICKED) do if trinket then c:Enable() else c:Disable() end end
     priority:SetChecked(stats and stats.priority)
     pause:SetChecked(stats and stats.pause)
     delay:SetText(stats and stats.delay and tostring(stats.delay) or "")
@@ -207,8 +208,8 @@ GR.TrinketsChanged = function() if window:IsShown() then Draw() end end
 
 -- New trinkets join the list while it shows (BAG_UPDATE_DELAYED).
 window:SetScript("OnEvent", function() GR.QueueFill(slot); Draw() end)
-window:SetScript("OnShow", function() this:RegisterEvent("BAG_UPDATE_DELAYED") end)
-window:SetScript("OnHide", function() this:UnregisterAllEvents() end)
+window:SetScript("OnShow", function(self) self:RegisterEvent("BAG_UPDATE_DELAYED") end)
+window:SetScript("OnHide", window.UnregisterAllEvents)
 
 function GR.OpenTrinkets(s)
     if s ~= slot then slot, picked, offset = s, nil, 0 end

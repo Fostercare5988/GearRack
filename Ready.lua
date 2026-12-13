@@ -37,8 +37,8 @@ local function Arm(slot)
 end
 
 local events = CreateFrame("Frame")
-events:SetScript("OnEvent", function()
-    if event == "PLAYER_EQUIPMENT_CHANGED" then Arm(arg1); return end
+events:SetScript("OnEvent", function(_, event, slot)
+    if event == "PLAYER_EQUIPMENT_CHANGED" then Arm(slot); return end
     for slot = 1, 19 do Arm(slot) end
 end)
 
