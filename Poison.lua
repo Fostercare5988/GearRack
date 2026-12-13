@@ -10,9 +10,17 @@ local _, GR = ...
 local FALLBACK = "Interface\\Icons\\Trade_BrewPoison" -- an oil or stone whose spell has no icon
 -- Each poison has its own icon and ring colour, to tell them apart at a glance (the
 -- user: Dissolvent showed Instant's icon, since its enchant has none of its own).
--- By the enchant's name, rank left off; the eight are OctoWoW's (EasyPoisons'
--- list), the icons the 1.12 client's. UNVERIFIED: the enchant names on OctoWoW.
-local POISONS = {
+-- By the enchant's name with its rank, case, spaces and hyphens left off: OctoWoW's
+-- own enchant table (patch-5.mpq SpellItemEnchantment.dbc, read 2026-12-13) has
+-- the eight, and spells Mind-numbing three ways ("Mind Numbing Poison",
+-- "Mind-numbing Poison II", "Mind-Numbing Poison III"). The icons are the 1.12 client's.
+local function Key(name)
+    name = string.gsub(name, "%s+[IVX]+$", "")
+    name = string.gsub(name, "[^%a]", "")
+    return string.lower(name)
+end
+local POISONS = {}
+for name, look in pairs({
     ["Instant Poison"] = { "Ability_Poisons", 1, 0.82, 0 },
     ["Dissolvent Poison"] = { "Spell_Nature_Acid_01", 0.1, 0.9, 0.8 },
     ["Crippling Poison"] = { "Ability_PoisonSting", 0.7, 0.3, 1 },
@@ -21,7 +29,7 @@ local POISONS = {
     ["Corrosive Poison"] = { "Spell_Nature_CorrosiveBreath", 1, 0.5, 0 },
     ["Wound Poison"] = { "INV_Misc_Herb_16", 1, 0.15, 0.15 },
     ["Agitating Poison"] = { "Spell_Nature_NullifyPoison", 1, 0.4, 0.8 },
-}
+}) do POISONS[Key(name)] = look end
 
 -- An enchant's icon and ring colour, read once: a poison's own, else its spell's
 -- icon in a black ring.
@@ -30,7 +38,7 @@ local function Look(enchantID)
     local look = looks[enchantID]
     if not look then
         local info = C_Item.GetEnchantInfo(enchantID)
-        local poison = info and POISONS[(string.gsub(info.name or "", "%s+[IVX]+$", ""))]
+        local poison = info and info.name and POISONS[Key(info.name)]
         if poison then
             look = { "Interface\\Icons\\" .. poison[1], poison[2], poison[3], poison[4] }
         else

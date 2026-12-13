@@ -13,7 +13,8 @@ local under -- MIRROR_TIMER_START / _STOP "BREATH" (MirrorTimer.lua:74)
 local PLACE = { "ZONE_CHANGED_NEW_AREA" }
 
 -- K14's order. key: the saved key; label: the page's; events: what wakes it.
--- UNVERIFIED on OctoWoW: that its own foods and drinks name their aura "Food" or "Drink".
+-- OctoWoW's own spell table (patch-5.mpq Spell.dbc, read 2026-12-13) names 59 spells
+-- "Food" and 15 "Drink"; Evocation and Spirit Tap are there under those names.
 local SITUATIONS = {
     { key = "mounted", label = "Mounted", events = { "PLAYER_MOUNT_DISPLAY_CHANGED", "ZONE_CHANGED_NEW_AREA" },
         read = function() return IsMounted() and Instance() ~= "raid" end },
