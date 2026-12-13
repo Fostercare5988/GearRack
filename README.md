@@ -96,10 +96,10 @@ down with a native `Cooldown`; a poison's time counts down in a
 `C_DurationUtil` text binding. A waiting enchant is
 `C_Spell.TargetSpellIsEnchanting` with `C_Item.DoesItemMatchTargetEnchantingSpell`
 at `UPDATE_SPELL_TARGET_ITEM_CONTEXT`. The trinket queue reads `GetItemCooldown` by
-item ID, `C_Item.GetItemSpell` with `C_UnitAuras.GetAuraDataBySpellName` for
+item ID (`GetInventoryItemID`, `C_Item.GetItemID`), `C_Item.GetItemSpell` with `C_UnitAuras.GetAuraDataBySpellName` for
 a trinket's own buff, and `C_Spell.CastingInfo` / `ChannelInfo`. Situations
 come from their own events (`PLAYER_MOUNT_DISPLAY_CHANGED`,
-`UPDATE_SHAPESHIFT_FORM`, `UNIT_AURA`, `UNIT_POWER_UPDATE`,
+`UPDATE_SHAPESHIFT_FORM`, `UNIT_AURA_DELTA`, `UNIT_POWER_UPDATE`,
 `GetInstanceInfo`), and only while a row uses them. Nothing runs while nothing
 changes: the queue wakes on events and at one timer, the moment a listed
 trinket gets ready.
