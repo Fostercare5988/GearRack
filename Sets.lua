@@ -30,7 +30,7 @@ window:SetBackdrop({ bgFile = FLAT, edgeFile = FLAT, edgeSize = 1 })
 window:SetBackdropColor(0.06, 0.06, 0.06, 0.94)
 window:SetBackdropBorderColor(0, 0, 0)
 window:Hide()
-UISpecialFrames[#UISpecialFrames + 1] = "GearRackSetsWindow" -- Escape closes it
+table.insert(UISpecialFrames, "GearRackSetsWindow") -- Escape closes it; the game and every addon count this list so (KP-65)
 
 -- The title bar moves the window; the close button, as on every window.
 function GR.TitleBar(w, text)

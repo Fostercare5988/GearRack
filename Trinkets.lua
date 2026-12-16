@@ -19,7 +19,7 @@ window:SetBackdrop({ bgFile = FLAT, edgeFile = FLAT, edgeSize = 1 })
 window:SetBackdropColor(0.06, 0.06, 0.06, 0.94)
 window:SetBackdropBorderColor(0, 0, 0)
 window:Hide()
-UISpecialFrames[#UISpecialFrames + 1] = "GearRackTrinkets"
+table.insert(UISpecialFrames, "GearRackTrinkets") -- Escape closes it
 GR.TitleBar(window, "Trinkets")
 
 local slot, picked, offset = 13, nil, 0 -- the slot shown, the picked row's index, the scroll
