@@ -128,7 +128,8 @@ end
 local calling
 
 -- K22: the set's ammo, which ClassicAPI's sets do not hold (slots 1-19), by item ID.
--- UNVERIFIED: that EquipItemByName without dstSlot (the cursor path) equips ammo.
+-- EquipItemByName without dstSlot equips ammo: the client's routine asks the server to
+-- set the ammo when the item is a projectile (WoW.exe 1.12.1, 0x5E1480).
 -- The worn ammo's ID: ### C_Item.GetItemInfoInstant reads it from the link
 -- (### GetInventoryItemID names slots from 1).
 function GR.AmmoID()
