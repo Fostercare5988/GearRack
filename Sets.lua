@@ -136,7 +136,7 @@ GR.Glow(iconButton, GR.SQUARE)
 iconButton:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("The set's icon")
-    GameTooltip:AddLine("Click to pick another. It is kept when you press Save.", 1, 1, 1)
+    GameTooltip:AddLine("Click to pick another. A new set gets it when you press Save.", 1, 1, 1)
     GameTooltip:Show()
 end)
 iconButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -371,7 +371,7 @@ local function Cells()
         if name then cell:SetNormalTexture(GR.Icon(name)); cell:Show() else cell:Hide() end
     end
 end
-slider:SetScript("OnValueChanged", function(_, value) first = math.floor(value + 0.5); Cells() end)
+slider:SetScript("OnValueChanged", function(_, value) first = math.round(value); Cells() end)
 picker:SetScript("OnMouseWheel", function(_, delta) slider:SetValue(slider:GetValue() - delta) end)
 
 for i = 1, COLUMNS * LINES do
@@ -383,6 +383,11 @@ for i = 1, COLUMNS * LINES do
         icon = self.icon
         iconButton.texture:SetTexture(GR.Icon(icon))
         picker:Hide()
+        -- A set there already gets it at once: Save would save the worn gear with it.
+        local id = Named()
+        if not id then return end
+        C_EquipmentSet.ModifyEquipmentSet(id, (C_EquipmentSet.GetEquipmentSetInfo(id)), icon)
+        GR.SetsStale()
     end)
     cells[i] = cell
 end

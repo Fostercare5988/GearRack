@@ -10,7 +10,8 @@ the gear you wear. For World of Warcraft 1.12.1 with ClassicAPI.
   sets. A lit slot is saved in the set; click a slot to leave it out or take
   it in, hover it to put another item in it. Type a name, pick an icon and
   press Save; Click a set in the list to put it on (its slots then show
-  its items); Equip and Delete work on the set whose name is in the box. New
+  its items); Equip and Delete work on the set whose name is in the box, and
+  another icon picked there is that set's at once: its gear stays as it was. New
   starts a set with every slot lit. "Hide from the Sets menu" keeps a set out
   of the bar's menu (hold Alt to see it). The set you last put on is shown
   when the window opens, and its name sits under the Sets button. A set remembers the exact copy of each
