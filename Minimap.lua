@@ -18,7 +18,7 @@ end
 local function Drag(self)
     local x, y = GetCursorPosition()
     local scale, cx, cy = Minimap:GetEffectiveScale(), Minimap:GetCenter()
-    db.angles[self.key] = math.floor(math.deg(math.atan2(y / scale - cy, x / scale - cx)) + 0.5)
+    db.angles[self.key] = math.round(math.deg(math.atan2(y / scale - cy, x / scale - cx)))
     Place(self)
 end
 local function Stop(self) self:SetScript("OnUpdate", nil) end
